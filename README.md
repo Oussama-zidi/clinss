@@ -1,7 +1,9 @@
 # clinss
 
 <!-- badges: start -->
-[![R CMD check](https://github.com/YOURUSERNAME/clinss/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YOURUSERNAME/clinss/actions/workflows/R-CMD-check.yaml)
+
+[!\[R CMD check](https://github.com/Oussama-zidi/clinss/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/Oussama-zidi/clinss/actions/workflows/R-CMD-check.yaml)
+
 <!-- badges: end -->
 
 Sample size and power calculations for clinical trials, organized the way
@@ -13,18 +15,18 @@ superiority by a margin, equivalence).
 ## Design principles
 
 1. **Primary references.** Every procedure cites the published methods it
-   implements (Julious; Chow, Shao & Wang; Farrington & Manning; Wu, Li &
-   Zhu; Royston et al.; ...).
-2. **Exact power, then search.** Each procedure has a `power_*()` engine
-   (exact where feasible, e.g., noncentral t) and an `ss_*()` wrapper that
-   finds the smallest integer sample size reaching the target power,
-   seeded by the closed-form normal approximation.
-3. **Rich, self-documenting results.** Every `ss_*()` function returns a
-   `clinss_result` object with sample sizes, achieved power, assumptions,
-   method, and reference, plus `print()`, `summary()`, `as.data.frame()`,
-   and `report()` (protocol-ready text) methods.
+implements (Julious; Chow, Shao \& Wang; Farrington \& Manning; Wu, Li \&
+Zhu; Royston et al.; ...).
+2. **Exact power, then search.** Each procedure has a `power\_\*()` engine
+(exact where feasible, e.g., noncentral t) and an `ss\_\*()` wrapper that
+finds the smallest integer sample size reaching the target power,
+seeded by the closed-form normal approximation.
+3. **Rich, self-documenting results.** Every `ss\_\*()` function returns a
+`clinss\_result` object with sample sizes, achieved power, assumptions,
+method, and reference, plus `print()`, `summary()`, `as.data.frame()`,
+and `report()` (protocol-ready text) methods.
 4. **Validation is a feature.** Every procedure is tested against published
-   results and/or an independent implementation. See `inst/validation/`.
+results and/or an independent implementation. See `inst/validation/`.
 
 ## Installation
 
@@ -33,7 +35,7 @@ When installing from a local tarball, install it first:
 
 ```r
 install.packages("mvtnorm")
-install.packages("clinss_0.3.0.tar.gz", repos = NULL, type = "source")
+install.packages("clinss\_0.3.0.tar.gz", repos = NULL, type = "source")
 ```
 
 ## Quick start
@@ -42,50 +44,50 @@ install.packages("clinss_0.3.0.tar.gz", repos = NULL, type = "source")
 library(clinss)
 
 # Superiority: detect a 5-unit difference (SD 10), 90% power, alpha 0.05
-res <- ss_two_means(effect = 5, sd = 10, power = 0.90, alpha = 0.05,
+res <- ss\_two\_means(effect = 5, sd = 10, power = 0.90, alpha = 0.05,
                     sides = 2, dropout = 0.10)
 summary(res)
 report(res)
 
 # Non-inferiority
-ss_two_means(effect = 0, sd = 20, margin = 10, alpha = 0.025,
+ss\_two\_means(effect = 0, sd = 20, margin = 10, alpha = 0.025,
              power = 0.90, hypothesis = "noninferiority")
 
 # Equivalence (TOST), 2:1 allocation
-ss_two_means(effect = 0, sd = 10, margin = 5, alpha = 0.05, power = 0.80,
+ss\_two\_means(effect = 0, sd = 10, margin = 5, alpha = 0.05, power = 0.80,
              hypothesis = "equivalence", ratio = 2)
 
 # Binary endpoint: superiority, 60% vs 40% response
-ss_two_proportions(p1 = 0.60, p2 = 0.40, power = 0.90, alpha = 0.05,
+ss\_two\_proportions(p1 = 0.60, p2 = 0.40, power = 0.90, alpha = 0.05,
                    sides = 2)
 
 # Binary non-inferiority (Farrington-Manning score test)
-ss_two_proportions(p1 = 0.85, p2 = 0.85, margin = 0.10, alpha = 0.025,
+ss\_two\_proportions(p1 = 0.85, p2 = 0.85, margin = 0.10, alpha = 0.025,
                    power = 0.90, hypothesis = "noninferiority")
 
 # One proportion, exact binomial test
-ss_one_proportion(p = 0.35, p0 = 0.20, power = 0.80, alpha = 0.05,
+ss\_one\_proportion(p = 0.35, p0 = 0.20, power = 0.80, alpha = 0.05,
                   sides = 1)
 
 # Multi-arm multi-stage, continuous endpoint: 3 treatments vs control,
 # two-stage design with SCPRT futility and efficacy boundaries
-ss_mams_means(delta1 = 0.545, delta0 = 0.178, k_arms = 3, power = 0.90,
+ss\_mams\_means(delta1 = 0.545, delta0 = 0.178, k\_arms = 3, power = 0.90,
               alpha = 0.05, stages = 2)
 
 # Multi-arm multi-stage, time-to-event outcome: 6 arms, 4 stages,
 # intermediate outcome (median 2 years) at interim analyses, definitive
 # outcome (median 4 years) at the final analysis
-res <- ss_mams_survival(arms = c(6, 5, 3, 2), accrual = 500,
+res <- ss\_mams\_survival(arms = c(6, 5, 3, 2), accrual = 500,
                         alpha = c(0.5, 0.25, 0.1, 0.025),
                         power = c(0.95, 0.95, 0.95, 0.9),
-                        hr1 = 0.75, surv_time = c(2, 4), ratio = 0.5)
+                        hr1 = 0.75, surv\_time = c(2, 4), ratio = 0.5)
 res            # design, operating characteristics, stage table
 summary(res)   # full stage table, arms-passing probabilities, assumptions
 report(res)
 
 # Sensitivity table over a range of standard deviations
 do.call(rbind, lapply(c(8, 10, 12), function(s)
-  as.data.frame(ss_two_means(effect = 5, sd = s, power = 0.90,
+  as.data.frame(ss\_two\_means(effect = 5, sd = s, power = 0.90,
                              alpha = 0.05, sides = 2))))
 ```
 
@@ -94,9 +96,9 @@ do.call(rbind, lapply(c(8, 10, 12), function(s)
 ```
 R/
   core-validation.R          input checks shared by all procedures
-  core-quantiles.R           z_alpha(), z_beta(), dropout, allocation
-  core-result.R              clinss_result class + print/summary/as.data.frame
-  core-clinss-result-class.R clinss_result help page
+  core-quantiles.R           z\_alpha(), z\_beta(), dropout, allocation
+  core-result.R              clinss\_result class + print/summary/as.data.frame
+  core-clinss-result-class.R clinss\_result help page
   core-report.R              report() protocol text
   continuous-two-means.R     two independent means (all 4 hypotheses)
   continuous-one-mean.R      one mean and paired means
@@ -123,7 +125,7 @@ roxygen2::roxygenise()      # regenerate man/ and NAMESPACE
 
 # In a terminal:
 R CMD build clinss
-R CMD check clinss_0.3.0.tar.gz
+R CMD check clinss\_0.3.0.tar.gz
 
 # Then push:
 git add .
@@ -133,17 +135,17 @@ git push
 
 ## Roadmap
 
-| Version | Scope |
-|---------|-------|
-| 0.1 | Core utilities + continuous endpoints (one, two, paired means), all four hypothesis types |
-| 0.2 | Binary endpoints (two proportions: chi-square/z, Farrington-Manning NI, one proportion) |
-| 0.3 | Multi-arm multi-stage designs: continuous (Dunnett + SCPRT) and time-to-event (lack-of-benefit and efficacy stopping) |
-| 0.4 | Survival (Schoenfeld and Freedman log-rank, exponential, accrual/follow-up) |
-| 0.5 | ANCOVA, regression (linear, logistic, Cox, Poisson) |
-| 0.6 | Cluster-randomized (design effect, unequal clusters, stepped wedge) and crossover |
-| 0.7 | Group sequential (Lan-DeMets spending functions, O'Brien-Fleming, Pocock) |
-| 0.8 | Plotting (power curves, sensitivity analyses) |
-| 1.0 | Stable API, full validation dossier, CRAN submission |
+|Version|Scope|
+|-|-|
+|0.1|Core utilities + continuous endpoints (one, two, paired means), all four hypothesis types|
+|0.2|Binary endpoints (two proportions: chi-square/z, Farrington-Manning NI, one proportion)|
+|0.3|Multi-arm multi-stage designs: continuous (Dunnett + SCPRT) and time-to-event (lack-of-benefit and efficacy stopping)|
+|0.4|Survival (Schoenfeld and Freedman log-rank, exponential, accrual/follow-up)|
+|0.5|ANCOVA, regression (linear, logistic, Cox, Poisson)|
+|0.6|Cluster-randomized (design effect, unequal clusters, stepped wedge) and crossover|
+|0.7|Group sequential (Lan-DeMets spending functions, O'Brien-Fleming, Pocock)|
+|0.8|Plotting (power curves, sensitivity analyses)|
+|1.0|Stable API, full validation dossier, CRAN submission|
 
 ## Licence and acknowledgements
 
@@ -157,3 +159,4 @@ Barthel (MRC Clinical Trials Unit at UCL), distributed under the GPL-3. We
 thank the authors for making their work openly available. Differences from
 the original program are listed at the top of that file and in
 `inst/COPYRIGHTS`.
+
