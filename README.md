@@ -4,39 +4,36 @@
 [![R CMD check](https://github.com/YOURUSERNAME/clinss/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/YOURUSERNAME/clinss/actions/workflows/R-CMD-check.yaml)
 <!-- badges: end -->
 
-Sample size and power calculations for clinical trials, in base R.
-
-An open-source alternative to PASS, organized the way trial statisticians
-think: by endpoint (continuous, binary, survival, ...), design (parallel,
-paired, crossover, cluster-randomized, ...), and hypothesis (superiority,
-non-inferiority, superiority by a margin, equivalence).
+Sample size and power calculations for clinical trials, organized the way
+trial statisticians think: by endpoint (continuous, binary, time-to-event,
+...), design (parallel, paired, multi-arm multi-stage, crossover,
+cluster-randomized, ...), and hypothesis (superiority, non-inferiority,
+superiority by a margin, equivalence).
 
 ## Design principles
 
-1. **Base R only.** No runtime dependencies beyond `stats`, to maximize the
-   R Validation Hub / `riskmetric` risk score and to keep the package easy
-   to qualify in regulated environments. Every formula is implemented from
-   scratch.
-2. **Primary references, not software.** Every procedure cites the
-   published formula it implements (Julious; Chow, Shao & Wang; Machin et
-   al.; ...).
-3. **Exact power, then search.** Each procedure has a `power_*()` engine
+1. **Primary references.** Every procedure cites the published methods it
+   implements (Julious; Chow, Shao & Wang; Farrington & Manning; Wu, Li &
+   Zhu; Royston et al.; ...).
+2. **Exact power, then search.** Each procedure has a `power_*()` engine
    (exact where feasible, e.g., noncentral t) and an `ss_*()` wrapper that
    finds the smallest integer sample size reaching the target power,
    seeded by the closed-form normal approximation.
-4. **Rich, self-documenting results.** Every `ss_*()` function returns a
+3. **Rich, self-documenting results.** Every `ss_*()` function returns a
    `clinss_result` object with sample sizes, achieved power, assumptions,
    method, and reference, plus `print()`, `summary()`, `as.data.frame()`,
    and `report()` (protocol-ready text) methods.
-5. **Validation is a feature.** Every procedure is tested against an
-   independent implementation and/or published closed-form values. See
-   `inst/validation/`.
+4. **Validation is a feature.** Every procedure is tested against published
+   results and/or an independent implementation. See `inst/validation/`.
 
 ## Installation
 
+clinss imports the `mvtnorm` package (multivariate normal probabilities).
+When installing from a local tarball, install it first:
+
 ```r
-# From the built source tarball:
-install.packages("clinss_0.2.0.tar.gz", repos = NULL, type = "source")
+install.packages("mvtnorm")
+install.packages("clinss_0.3.0.tar.gz", repos = NULL, type = "source")
 ```
 
 ## Quick start
@@ -70,6 +67,22 @@ ss_two_proportions(p1 = 0.85, p2 = 0.85, margin = 0.10, alpha = 0.025,
 ss_one_proportion(p = 0.35, p0 = 0.20, power = 0.80, alpha = 0.05,
                   sides = 1)
 
+# Multi-arm multi-stage, continuous endpoint: 3 treatments vs control,
+# two-stage design with SCPRT futility and efficacy boundaries
+ss_mams_means(delta1 = 0.545, delta0 = 0.178, k_arms = 3, power = 0.90,
+              alpha = 0.05, stages = 2)
+
+# Multi-arm multi-stage, time-to-event outcome: 6 arms, 4 stages,
+# intermediate outcome (median 2 years) at interim analyses, definitive
+# outcome (median 4 years) at the final analysis
+res <- ss_mams_survival(arms = c(6, 5, 3, 2), accrual = 500,
+                        alpha = c(0.5, 0.25, 0.1, 0.025),
+                        power = c(0.95, 0.95, 0.95, 0.9),
+                        hr1 = 0.75, surv_time = c(2, 4), ratio = 0.5)
+res            # design, operating characteristics, stage table
+summary(res)   # full stage table, arms-passing probabilities, assumptions
+report(res)
+
 # Sensitivity table over a range of standard deviations
 do.call(rbind, lapply(c(8, 10, 12), function(s)
   as.data.frame(ss_two_means(effect = 5, sd = s, power = 0.90,
@@ -89,6 +102,13 @@ R/
   continuous-one-mean.R      one mean and paired means
   binary-two-proportions.R   two proportions (pooled z / Farrington-Manning)
   binary-one-proportion.R    one proportion (exact binomial / z)
+  mams-means.R               multi-arm multi-stage, continuous (Dunnett + SCPRT)
+  mams-survival.R            multi-arm multi-stage, time-to-event outcome
+
+inst/
+  COPYRIGHTS                 copyright and licence notes
+  examples/                  worked design scripts
+  validation/                validation log
 
 .github/
   workflows/
@@ -103,7 +123,7 @@ roxygen2::roxygenise()      # regenerate man/ and NAMESPACE
 
 # In a terminal:
 R CMD build clinss
-R CMD check clinss_0.2.0.tar.gz
+R CMD check clinss_0.3.0.tar.gz
 
 # Then push:
 git add .
@@ -116,10 +136,24 @@ git push
 | Version | Scope |
 |---------|-------|
 | 0.1 | Core utilities + continuous endpoints (one, two, paired means), all four hypothesis types |
-| 0.2 | Binary endpoints (two proportions: chi-square/z, Farrington-Manning NI, Fisher exact, one proportion) |
-| 0.3 | Survival (Schoenfeld and Freedman log-rank, exponential, accrual/follow-up) |
-| 0.4 | ANCOVA, regression (linear, logistic, Cox, Poisson) |
-| 0.5 | Cluster-randomized (design effect, unequal clusters, stepped wedge) and crossover |
-| 0.6 | Group sequential (Lan-DeMets spending functions, O'Brien-Fleming, Pocock) |
-| 0.7 | Plotting (power curves, sensitivity analyses) |
+| 0.2 | Binary endpoints (two proportions: chi-square/z, Farrington-Manning NI, one proportion) |
+| 0.3 | Multi-arm multi-stage designs: continuous (Dunnett + SCPRT) and time-to-event (lack-of-benefit and efficacy stopping) |
+| 0.4 | Survival (Schoenfeld and Freedman log-rank, exponential, accrual/follow-up) |
+| 0.5 | ANCOVA, regression (linear, logistic, Cox, Poisson) |
+| 0.6 | Cluster-randomized (design effect, unequal clusters, stepped wedge) and crossover |
+| 0.7 | Group sequential (Lan-DeMets spending functions, O'Brien-Fleming, Pocock) |
+| 0.8 | Plotting (power curves, sensitivity analyses) |
 | 1.0 | Stable API, full validation dossier, CRAN submission |
+
+## Licence and acknowledgements
+
+clinss is distributed under the GNU General Public License version 3
+(GPL-3); see `LICENSE.md`.
+
+The time-to-event multi-arm multi-stage module (`R/mams-survival.R`) is
+derived from the Stata program **nstage** by Patrick Royston, Daniel J.
+Bratton, Babak Choodari-Oskooei, Alexandra Blenkinsop and Friederike M.-S.
+Barthel (MRC Clinical Trials Unit at UCL), distributed under the GPL-3. We
+thank the authors for making their work openly available. Differences from
+the original program are listed at the top of that file and in
+`inst/COPYRIGHTS`.

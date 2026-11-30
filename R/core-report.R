@@ -33,6 +33,8 @@ report.clinss_result <- function(x, ...) {
                 continuous      = report_continuous(x),
                 two_proportions = report_two_proportions(x),
                 one_proportion  = report_one_proportion(x),
+                mams_means      = report_mams_means(x),
+                mams_survival   = report_mams_survival(x),
                 report_generic(x))
 
   if (!is.null(x$n_enrolled)) {
@@ -187,4 +189,33 @@ describe_groups <- function(n) {
   } else {
     paste(sprintf("%d in the %s group", n, names(n)), collapse = ", ")
   }
+}
+
+#' @keywords internal
+report_mams_means <- function(x) {
+  p <- x$parameters
+  seq_txt <- ""
+  if (!is.null(x$tables$boundaries)) {
+    seq_txt <- sprintf(paste0(
+      " The trial will be monitored in %d equally spaced analyses using ",
+      "sequential conditional probability ratio test boundaries; at each ",
+      "interim look an arm whose test statistic falls below the futility ",
+      "boundary is dropped, and the trial stops to select an arm whose ",
+      "statistic exceeds the efficacy boundary. The final-analysis critical ",
+      "value is %.3f."), p$stages, p$c_alpha)
+  }
+  sprintf(paste0(
+    "A multi-arm trial comparing %d treatment arms against a common control ",
+    "will select the best treatment using a simultaneous test with Dunnett's ",
+    "correction for multiplicity. A total of %d evaluable participants ",
+    "(%d on the control arm and %d on each of the %d treatment arms) provides ",
+    "%.0f%% power, at a one-sided family-wise error rate of %s, to select and ",
+    "declare effective a treatment with a standardised effect of %s when the ",
+    "remaining arms have a standardised effect of at most %s (the least ",
+    "favourable configuration).%s A fixed-sample design of this size ",
+    "preserves the stated power for the group-sequential trial (Wu, Li and ",
+    "Zhu 2023)."),
+    p$k_arms, x$n_total, x$n[["control"]], x$n[["per_treatment"]], p$k_arms,
+    100 * x$power_achieved, format(x$alpha), format(p$delta1),
+    format(p$delta0), seq_txt)
 }

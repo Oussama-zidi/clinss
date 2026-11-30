@@ -1,0 +1,31 @@
+clinss copyright and licence notes
+==================================
+
+The clinss package as a whole is distributed under the GNU General Public
+License version 3 (GPL-3). The full licence text is in LICENSE.md in the
+source repository and at https://www.gnu.org/licenses/gpl-3.0.txt.
+
+R/mams-survival.R
+-----------------
+This file is derived from the Stata program nstage, version 5.0.0
+(04 Oct 2021), by Patrick Royston, Daniel J. Bratton, Babak
+Choodari-Oskooei, Alexandra Blenkinsop and Friederike M.-S. Barthel
+(MRC Clinical Trials Unit at UCL). nstage is distributed through the
+Statistical Software Components archive (Boston College, item S457931)
+under the GNU General Public License version 3. It was translated to R and
+modified for clinss in 2026; the modifications are listed at the top of the
+file. The copyright in the original program remains with its authors.
+
+Methods references for this file:
+  Royston P, Barthel FM-S, Parmar MKB, Choodari-Oskooei B, Isham V (2011).
+    Trials 12:81.
+  Barthel FM-S, Royston P, Parmar MKB (2009). Stata Journal 9:505-523.
+  Bratton DJ, Choodari-Oskooei B, Royston P (2015). Stata Journal
+    15:350-368.
+  Blenkinsop A, Choodari-Oskooei B (2019). Stata Journal 19:782-802.
+
+All other files
+---------------
+Written for clinss by the package author. They were previously released
+under the MIT licence (versions 0.1.0 and 0.2.0) and are included here under
+the GPL-3 as part of the combined work.

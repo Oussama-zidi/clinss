@@ -1,20 +1,34 @@
 Package: clinss
 Type: Package
 Title: Sample Size and Power Calculations for Clinical Trials
-Version: 0.2.0
+Version: 0.3.0
 Authors@R: c(
     person("Your", "Name", email = "you@example.com",
-           role = c("aut", "cre")))
+           role = c("aut", "cre")),
+    person("Patrick", "Royston", role = c("ctb", "cph"),
+           comment = "author of the Stata program nstage, from which R/mams-survival.R is derived"),
+    person("Daniel J.", "Bratton", role = c("ctb", "cph"),
+           comment = "author of the Stata program nstage"),
+    person("Babak", "Choodari-Oskooei", role = c("ctb", "cph"),
+           comment = "author of the Stata program nstage"),
+    person("Alexandra", "Blenkinsop", role = c("ctb", "cph"),
+           comment = "author of the Stata program nstage"),
+    person("Friederike M.-S.", "Barthel", role = c("ctb", "cph"),
+           comment = "author of the Stata program nstage"))
 Description: Sample size and power calculations for clinical trials,
     organized by endpoint, design, and hypothesis (superiority,
-    non-inferiority, superiority by a margin, and equivalence). All
-    methods are implemented from primary published formulas (e.g.,
-    Julious (2004) <doi:10.1002/sim.1783>; Chow, Shao, and Wang (2008,
-    ISBN:9781584889823)) using base R only, and every procedure is
+    non-inferiority, superiority by a margin, and equivalence), including
+    multi-arm multi-stage designs for continuous outcomes (Wu, Li and Zhu
+    (2023) <doi:10.1002/sim.9682>) and time-to-event outcomes (Royston et
+    al. (2011) <doi:10.1186/1745-6215-12-81>). Methods are implemented from
+    primary published formulas (e.g., Julious (2004) <doi:10.1002/sim.1783>;
+    Chow, Shao, and Wang (2008, ISBN:9781584889823)), and every procedure is
     validated against published results and independent implementations.
-License: MIT + file LICENSE
+License: GPL-3
+Copyright: See the file inst/COPYRIGHTS.
 Encoding: UTF-8
 Depends: R (>= 4.0.0)
-Imports: stats
-Suggests: 
+Imports:
+    stats,
+    mvtnorm
 Config/roxygen2/version: 8.0.0

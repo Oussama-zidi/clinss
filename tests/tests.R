@@ -299,4 +299,285 @@ expect_error(ss_one_proportion(p = 0.50, p0 = 0.10, margin = 0.20,
 expect_error(power_one_proportion(50, p = 0.5, p0 = 0.95, margin = 0.10,
                                   hypothesis = "superiority_margin"))
 
-cat("All clinss v0.2.0 tests passed.\n")
+# ===========================================================================
+# MAMS, continuous endpoint (v0.3.0). Wu, Li and Zhu (2023), Statistics in
+# Medicine 42:1480-1491.
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# 19. Dunnett critical values (paper: K=2 1.916, K=3 2.062, K=4 2.161) and the
+#     K = 1 reduction to the unadjusted z quantile (Dunnett 1955)
+# ---------------------------------------------------------------------------
+stopifnot(
+  abs(mams_critical_value(2, 0.05, 0.5) - 1.916) < 5e-4,
+  abs(mams_critical_value(3, 0.05, 0.5) - 2.062) < 5e-4,
+  abs(mams_critical_value(4, 0.05, 0.5) - 2.161) < 1e-3,
+  abs(mams_critical_value(1, 0.05, 0.5) - qnorm(0.95)) < 1e-6)
+
+# ---------------------------------------------------------------------------
+# 20. Fixed-sample per-arm size (paper: K=3 79 per arm, K=4 84 per arm) and
+#     all 24 rows of Wu et al. Table 4 (maximum total N)
+# ---------------------------------------------------------------------------
+stopifnot(
+  ss_mams_means(0.545, 0.178, 3, 0.90, 0.05)$n[["control"]] == 79,
+  ss_mams_means(0.545, 0.178, 4, 0.90, 0.05)$n[["control"]] == 84)
+tab4 <- matrix(c(
+  2,0,0.5,246, 2,0,0.545,207, 2,0,0.6,171, 2,0,0.7,126,
+  2,0.178,0.5,255, 2,0.178,0.545,213, 2,0.178,0.6,177, 2,0.178,0.7,129,
+  3,0,0.5,360, 3,0,0.545,304, 3,0,0.6,252, 3,0,0.7,184,
+  3,0.178,0.5,380, 3,0.178,0.545,316, 3,0.178,0.6,256, 3,0.178,0.7,188,
+  4,0,0.5,475, 4,0,0.545,400, 4,0,0.6,330, 4,0,0.7,245,
+  4,0.178,0.5,505, 4,0.178,0.545,420, 4,0.178,0.6,340, 4,0.178,0.7,250),
+  ncol = 4, byrow = TRUE)
+for (i in seq_len(nrow(tab4))) {
+  stopifnot(ss_mams_means(tab4[i, 3], tab4[i, 2], tab4[i, 1], 0.90,
+                          0.05)$n_total == tab4[i, 4])
+}
+
+# ---------------------------------------------------------------------------
+# 21. SCPRT boundaries: Table 2 (K=4, J=3), TAILoR redesign (Section 6), and
+#     the J = 2 closed form a = qnorm(0.98)^2 / 2 (Xiong 1995)
+# ---------------------------------------------------------------------------
+b <- mams_boundaries(3, mams_critical_value(4, 0.05, 0.5))
+stopifnot(
+  max(abs(b$lower - c(-0.630, 0.437, 2.161))) < 2e-3,
+  max(abs(b$upper - c( 3.126, 3.092, 2.161))) < 2e-3)
+bt <- mams_boundaries(2, mams_critical_value(3, 0.05, 0.5))
+stopifnot(abs(bt$lower[1] - 0.006) < 2e-3, abs(bt$upper[1] - 2.911) < 2e-3)
+stopifnot(abs(qnorm(0.98)^2 / 2 - 2.109) < 5e-4)
+
+# ---------------------------------------------------------------------------
+# 22. Smallest n property, object integrity, report, data frame, sd interface
+# ---------------------------------------------------------------------------
+res <- ss_mams_means(0.545, 0.178, 3, 0.90, 0.05)
+n0 <- res$n[["control"]]
+stopifnot(power_mams_means(n0,     3, 0.545, 0.178) >= 0.90,
+          power_mams_means(n0 - 1, 3, 0.545, 0.178) <  0.90)
+stopifnot(res$endpoint == "mams_means", res$sides == 1L)
+txt <- report(res)
+stopifnot(grepl("Dunnett", txt), grepl("least favourable configuration", txt))
+stopifnot(as.data.frame(res)$n_control == 79)
+bb <- ss_mams_means(0.545 * 3.8, 0.178 * 3.8, 3, 0.90, 0.05, sd = 3.8)
+stopifnot(bb$n_total == res$n_total)
+rs <- ss_mams_means(0.545, 0.178, 3, 0.90, 0.05, stages = 2, dropout = 0.10)
+stopifnot(nrow(rs$tables$boundaries) == 2,
+          rs$n_enrolled == 4 * ceiling(79 / 0.9))
+
+# ---------------------------------------------------------------------------
+# 23. Unequal allocation (2:1:1:1, alpha 0.025, K = 3): six published powers
+#     of a worked example, evaluated at the exact integer allocations
+# ---------------------------------------------------------------------------
+d0 <- 0.5 / 3.8
+ex1 <- rbind(c(116, 2.0/3.8, 0.80754), c( 86, 2.3/3.8, 0.80098),
+             c(148, 2.0/3.8, 0.90125), c(112, 2.3/3.8, 0.90333),
+             c(180, 2.0/3.8, 0.95191), c(134, 2.3/3.8, 0.95008))
+for (i in seq_len(nrow(ex1))) {
+  p <- power_mams_means(ex1[i, 1], 3, ex1[i, 2], d0, ratio = 0.5,
+                        alpha = 0.025, n_treat = ex1[i, 1] / 2)
+  stopifnot(abs(p - ex1[i, 3]) < 5e-4)
+}
+res <- ss_mams_means(delta1 = 2.0, delta0 = 0.5, k_arms = 3, sd = 3.8,
+                     power = 0.80, alpha = 0.025, ratio = 0.5)
+n0 <- res$n[["control"]]; nt <- res$n[["per_treatment"]]
+stopifnot(abs(res$power_achieved -
+  power_mams_means(n0, 3, 2/3.8, d0, 0.5, 0.025, n_treat = nt)) < 1e-10)
+
+# ---------------------------------------------------------------------------
+# 24. Continuous MAMS input validation
+# ---------------------------------------------------------------------------
+expect_error(ss_mams_means(0.5, 0.5, 3))                 # delta1 not > delta0
+expect_error(ss_mams_means(0.5, 0.1, 1))                 # k_arms < 2
+expect_error(ss_mams_means(0.5, 0.1, 3, stages = 11))    # stages out of table
+expect_error(ss_mams_means(0.5, 0.1, 3, dropout = 1))    # bad dropout
+
+# ===========================================================================
+# MAMS, time-to-event outcome (v0.3.0). Royston et al. (2011) Trials 12:81;
+# Bratton et al. (2015) Stata Journal 15:350; Blenkinsop and
+# Choodari-Oskooei (2019) Stata Journal 19:782.
+# ===========================================================================
+
+stamp <- function(arms, method = "classic", ...) {
+  ss_mams_survival(arms = arms, accrual = 500,
+                   alpha = c(0.5, 0.25, 0.1, 0.025),
+                   power = c(0.95, 0.95, 0.95, 0.9), hr1 = 0.75,
+                   surv_time = c(2, 4), ratio = 0.5, method = method, ...)
+}
+
+# ---------------------------------------------------------------------------
+# 25. Bratton et al. (2015), STAMPEDE design arms (6, 5, 3, 2): every
+#     published number of the design output, and the pairwise rates
+# ---------------------------------------------------------------------------
+res <- stamp(c(6, 5, 3, 2), fwer = FALSE)
+st <- res$tables$stages
+stopifnot(
+  identical(as.numeric(st$events_control), c(113, 216, 334, 405)),
+  identical(as.numeric(st$events_total),   c(343, 572, 612, 568)),
+  identical(as.numeric(st$n_total),        c(1218, 1757, 2216, 3014)),
+  identical(as.numeric(st$n_control),      c(348, 528, 757, 1289)),
+  max(abs(st$crit_hr - c(1.000, 0.924, 0.886, 0.845))) < 5e-4,
+  max(abs(st$length  - c(2.436, 1.078, 0.919, 1.594))) < 5e-4,
+  max(abs(st$time    - c(2.436, 3.514, 4.433, 6.027))) < 5e-4,
+  max(abs(st$power   - c(0.950, 0.951, 0.950, 0.900))) < 5e-4,
+  abs(res$operating$pw_alpha - 0.0118) < 5e-4,
+  abs(res$operating$pw_power - 0.833) < 5e-4)
+
+# Probabilities of k arms passing each stage (published, simulated)
+res <- stamp(c(6, 5, 3, 2), n_sim = 1e5, seed = 2015)
+pub <- rbind(c(0.114, 0.178, 0.208, 0.208, 0.178, 0.114),
+             c(0.411, 0.279, 0.167, 0.089, 0.041, 0.013),
+             c(0.719, 0.194, 0.061, 0.020, 0.005, 0.001),
+             c(0.948, 0.046, 0.005, 0.001, 0.000, 0.000))
+stopifnot(max(abs(as.matrix(res$tables$arms_passing) - pub)) < 0.007,
+          abs(res$operating$fwer - 0.1030) < 0.004)    # maximum FWER
+
+# ---------------------------------------------------------------------------
+# 26. Blenkinsop and Choodari-Oskooei (2019), arms (6, 6, 6, 6): design part
+#     and Haybittle-Peto efficacy critical HR as printed (anchored on HR1)
+# ---------------------------------------------------------------------------
+res <- stamp(c(6, 6, 6, 6), fwer = FALSE)
+st <- res$tables$stages
+stopifnot(
+  identical(as.numeric(st$events_control), c(113, 216, 334, 403)),
+  identical(as.numeric(st$events_total),   c(343, 661, 1034, 1228)),
+  identical(as.numeric(st$n_total),        c(1218, 1778, 2324, 3412)),
+  identical(as.numeric(st$n_control),      c(348, 508, 664, 975)),
+  max(abs(st$crit_hr - c(1.000, 0.924, 0.886, 0.844))) < 5e-4,
+  max(abs(st$time    - c(2.436, 3.556, 4.647, 6.823))) < 5e-4)
+dE_pub <- exp(log(0.75) + qnorm(0.0005) * sqrt(3 / st$events_control[1:3]))
+stopifnot(max(abs(dE_pub - c(0.439, 0.509, 0.549))) < 5e-4)
+
+# ---------------------------------------------------------------------------
+# 27. Royston et al. (2011) Table 4: two-arm, three-stage designs, accrual
+#     250 and 500 per year, I and D medians 1 and 2 years
+# ---------------------------------------------------------------------------
+t4 <- list(
+  list(250, c(0.5, 0.25, 0.025), c(73, 140, 264), c(191, 283, 545)),
+  list(250, c(0.2, 0.1, 0.025),  c(159, 217, 264), c(306, 375, 545)),
+  list(250, c(0.1, 0.05, 0.025), c(217, 272, 264), c(375, 436, 545)),
+  list(500, c(0.5, 0.25, 0.025), c(74, 141, 266), c(259, 374, 722)),
+  list(500, c(0.2, 0.1, 0.025),  c(161, 220, 266), c(404, 487, 722)),
+  list(500, c(0.1, 0.05, 0.025), c(220, 275, 266), c(487, 559, 722)))
+for (d in t4) {
+  st <- ss_mams_survival(arms = 2, accrual = d[[1]], alpha = d[[2]],
+                         power = c(0.95, 0.95, 0.9), hr1 = 0.75,
+                         surv_time = c(1, 2), method = "classic",
+                         fwer = FALSE)$tables$stages
+  stopifnot(identical(as.numeric(st$events_control), d[[3]]),
+            identical(as.numeric(st$n_control), d[[4]]))
+}
+
+# ---------------------------------------------------------------------------
+# 28. Updated algorithm: larger designs than classic, stage power reached;
+#     regression values for a 4-arm, 3-stage design with I and D outcomes
+# ---------------------------------------------------------------------------
+up <- stamp(c(6, 5, 3, 2), method = "updated", fwer = FALSE)$tables$stages
+cl <- stamp(c(6, 5, 3, 2), method = "classic", fwer = FALSE)$tables$stages
+stopifnot(all(up$events_control >= cl$events_control),
+          all(up$power >= c(0.95, 0.95, 0.95, 0.9)))
+res <- ss_mams_survival(arms = 4, accrual = 2, alpha = c(0.5, 0.25, 0.025),
+                        power = c(0.95, 0.95, 0.9), hr1 = c(0.5, 0.49),
+                        surv_time = c(10, 26), surv_prob = c(0.25, 0.06),
+                        corr = 1, time_unit = "week", fwer = FALSE)
+st <- res$tables$stages
+stopifnot(
+  identical(as.numeric(st$events_control), c(13, 24, 44)),
+  identical(as.numeric(st$events_total),   c(46, 87, 164)),
+  identical(as.numeric(st$n_total),        c(67, 111, 195)),
+  max(abs(st$time - c(33.141, 55.210, 97.241))) < 1e-3,
+  max(abs(st$crit_hr - c(1.000, 0.817, 0.652))) < 5e-4,
+  abs(res$operating$pw_alpha - 0.0234) < 2e-4,
+  abs(res$operating$pw_power - 0.8707) < 2e-4)
+
+# ---------------------------------------------------------------------------
+# 29. Simulated FWER agrees with the exact value from inclusion-exclusion
+#     over arm subsets (I = D, binding boundaries)
+# ---------------------------------------------------------------------------
+res <- ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.4, 0.2, 0.025),
+                        power = c(0.95, 0.95, 0.9), hr1 = 0.75,
+                        surv_time = 2, n_sim = 2e5, seed = 11)
+R <- res$correlation
+q <- qnorm(1 - c(0.4, 0.2, 0.025))
+exact <- 0
+for (m in 1:2) {
+  S <- kronecker(matrix(0.5, m, m) + diag(0.5, m), R)
+  p <- mvtnorm::pmvnorm(lower = rep(q, m), upper = rep(Inf, 3 * m), corr = S,
+                        algorithm = mvtnorm::GenzBretz(abseps = 1e-6))[1]
+  exact <- exact + (-1)^(m + 1) * choose(2, m) * p
+}
+stopifnot(abs(res$operating$fwer - exact) < 4 * res$operating$fwer_se)
+
+# ---------------------------------------------------------------------------
+# 30. Efficacy boundaries (I = D): k-arms-passing probabilities sum to 1,
+#     efficacy critical HR anchored on HR0, Haybittle-Peto default 0.0005
+# ---------------------------------------------------------------------------
+res <- ss_mams_survival(arms = 4, accrual = 200, alpha = c(0.5, 0.25, 0.025),
+                        power = c(0.95, 0.95, 0.9), hr1 = 0.75, surv_time = 4,
+                        efficacy = "hp", efficacy_stop = TRUE, n_sim = 1e5,
+                        seed = 13)
+st <- res$tables$stages
+stopifnot(max(abs(rowSums(res$tables$arms_passing) - 1)) < 1e-12,
+          all(st$alpha_eff[1:2] == 0.0005), is.na(st$alpha_eff[3]))
+se <- sqrt(1 / st$events_control + 1 / (st$events_exper / 3))
+stopifnot(max(abs(st$crit_hr_eff[1:2] -
+                    exp(qnorm(0.0005) * se[1:2]))) < 1e-3)
+
+# ---------------------------------------------------------------------------
+# 31. Harmful direction (hr1 > hr0): minimal events reaching each stage power
+# ---------------------------------------------------------------------------
+st <- ss_mams_survival(arms = 3, accrual = 200, alpha = c(0.5, 0.25, 0.025),
+                       power = c(0.95, 0.95, 0.9), hr1 = 1 / 0.75,
+                       surv_time = 4, fwer = FALSE)$tables$stages
+stopifnot(all(st$power >= c(0.95, 0.95, 0.9)),
+          all(st$power - c(0.95, 0.95, 0.9) < 0.005))
+
+# ---------------------------------------------------------------------------
+# 32. Other design paths: single stage, accrual stop, FWER control,
+#     two arms; object integrity and report wording
+# ---------------------------------------------------------------------------
+r1 <- ss_mams_survival(arms = 4, accrual = 200, alpha = 0.025, power = 0.9,
+                       hr1 = 0.75, surv_time = 4, fwer = FALSE)
+stopifnot(nrow(r1$tables$stages) == 1, r1$n_total == r1$tables$stages$n_total)
+r2 <- ss_mams_survival(arms = c(6, 6, 5, 4, 3), accrual = 87,
+                       alpha = c(0.5, 0.25, 0.1, 0.05, 0.025),
+                       power = c(0.95, 0.95, 0.95, 0.95, 0.9), hr1 = 0.75,
+                       surv_time = c(8, 16), ratio = 0.5, corr = 0.5,
+                       accrual_stop = 30, time_unit = "quarter", fwer = FALSE)
+stopifnot(r2$tables$stages$n_total[5] == 2610,
+          any(grepl("Recruitment stops", r2$notes)))
+r3 <- ss_mams_survival(arms = 4, accrual = 200, alpha = c(0.5, 0.25, 0.025),
+                       power = c(0.95, 0.95, 0.9), hr1 = 0.75, surv_time = 4,
+                       fwer_control = 0.025, n_sim = 1e5, seed = 17)
+stopifnot(abs(r3$operating$fwer - 0.025) < 0.002,
+          r3$operating$alpha_final_fwer < 0.025)
+r4 <- ss_mams_survival(arms = 2, accrual = 200, alpha = c(0.3, 0.025),
+                       power = c(0.95, 0.9), hr1 = 0.75, surv_time = c(2, 4))
+stopifnot(res$endpoint == "mams_survival", r4$outcomes == "I_D",
+          abs(rowSums(r4$tables$arms_passing)[1] - 1) < 1e-12)
+txt <- report(res)
+stopifnot(grepl("multi-arm multi-stage", txt), grepl("control-arm events", txt),
+          grepl("familywise error rate", txt))
+df <- as.data.frame(res)
+stopifnot(df$n_total == res$n_total,
+          df$events_total == res$tables$stages$events_total[3])
+
+# ---------------------------------------------------------------------------
+# 33. Time-to-event MAMS input validation
+# ---------------------------------------------------------------------------
+expect_error(ss_mams_survival(arms = c(4, 5), accrual = 100,
+                              alpha = c(0.5, 0.025), power = c(0.95, 0.9),
+                              hr1 = 0.75, surv_time = 2))      # arms increase
+expect_error(ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.5, 0.025),
+                              power = 0.9, hr1 = 0.75,
+                              surv_time = 2))                  # power length
+expect_error(ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.5, 0.025),
+                              power = c(0.95, 0.9), hr1 = 1,
+                              surv_time = 2))                  # hr1 == hr0
+expect_error(ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.5, 0.025),
+                              power = c(0.95, 0.9), hr1 = 0.75,
+                              surv_time = c(2, 4), efficacy = "hp",
+                              fwer = FALSE))                   # efficacy, I != D
+expect_error(ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.5, 0.025),
+                              power = c(0.95, 0.9), hr1 = 0.75, surv_time = 2,
+                              n_sim = 1000))                   # too few sims
+
+cat("All clinss v0.3.0 tests passed.\n")

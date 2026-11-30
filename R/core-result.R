@@ -39,12 +39,14 @@ new_clinss_result <- function(n, n_total, power_target, power_achieved,
 #' @return \code{x}, invisibly.
 #' @export
 print.clinss_result <- function(x, digits = 4, ...) {
+  if (identical(x$endpoint, "mams_survival")) {
+    return(invisible(print_mams_survival(x, digits)))
+  }
   cat(x$method, "\n")
   cat(strrep("-", nchar(x$method)), "\n")
   cat("Hypothesis:      ", x$hypothesis, "\n")
   for (i in seq_along(x$n)) {
-    cat(sprintf("n (%s):%s%d\n", names(x$n)[i],
-                strrep(" ", max(1, 11 - nchar(names(x$n)[i]))), x$n[i]))
+    cat(sprintf("%-17s %d\n", paste0("n (", names(x$n)[i], "):"), x$n[i]))
   }
   cat("n (total):       ", x$n_total, "\n")
   if (!is.null(x$n_enrolled)) {
@@ -55,13 +57,20 @@ print.clinss_result <- function(x, digits = 4, ...) {
   cat("Target power:    ", format(x$power_target), "\n")
   cat(sprintf("Alpha:            %s (%s-sided)\n", format(x$alpha),
               if (x$sides == 2L) "two" else "one"))
+  if (!is.null(x$tables$boundaries)) {
+    cat("\nStopping boundaries (z scale, equally spaced looks)\n")
+    print(format(x$tables$boundaries, digits = 4), row.names = FALSE)
+  }
   invisible(x)
 }
 
 #' Summarise a clinss_result object
 #'
 #' Prints the standard \code{print()} output followed by the full list of
-#' design assumptions and the literature reference.
+#' design assumptions and the literature reference. For multi-arm
+#' multi-stage time-to-event designs it also prints the complete stage-wise
+#' table, the probabilities of k arms passing each stage and further
+#' operating characteristics.
 #'
 #' @param object A \code{clinss_result} object.
 #' @param ... Ignored.
@@ -69,10 +78,17 @@ print.clinss_result <- function(x, digits = 4, ...) {
 #' @return \code{object}, invisibly.
 #' @export
 summary.clinss_result <- function(object, ...) {
-  print(object)
+  if (identical(object$endpoint, "mams_survival")) {
+    print_mams_survival(object, full = TRUE)
+    summary_mams_survival(object)
+  } else {
+    print(object)
+  }
   cat("\nAssumptions\n")
   for (nm in names(object$parameters)) {
-    cat(sprintf("  %-22s %s\n", nm, format(object$parameters[[nm]])))
+    v <- object$parameters[[nm]]
+    if (is.null(v) || !is.atomic(v)) next
+    cat(sprintf("  %-22s %s\n", nm, paste(format(v), collapse = ", ")))
   }
   cat("\nReference\n  ", object$reference, "\n", sep = "")
   invisible(object)
@@ -102,6 +118,15 @@ as.data.frame.clinss_result <- function(x, ...) {
   )
   for (i in seq_along(x$n)) {
     base[[paste0("n_", names(x$n)[i])]] <- x$n[i]
+  }
+  if (identical(x$endpoint, "mams_survival")) {
+    st <- x$tables$stages
+    J <- nrow(st)
+    base$events_total <- st$events_total[J]
+    base$events_control <- st$events_control[J]
+    base$duration <- st$time[J]
+    base$pairwise_alpha <- x$operating$pw_alpha
+    base$fwer <- x$operating$fwer
   }
   base
 }

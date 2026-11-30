@@ -16,5 +16,8 @@
 }
 \description{
 Prints the standard \code{print()} output followed by the full list of
-design assumptions and the literature reference.
+design assumptions and the literature reference. For multi-arm
+multi-stage time-to-event designs it also prints the complete stage-wise
+table, the probabilities of k arms passing each stage and further
+operating characteristics.
 }
