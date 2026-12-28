@@ -19,8 +19,9 @@
 #'   \item{alpha}{Significance level used.}
 #'   \item{sides}{1 (one-sided) or 2 (two-sided).}
 #'   \item{hypothesis}{Character string: \code{"superiority"},
-#'     \code{"noninferiority"}, \code{"superiority_margin"}, or
-#'     \code{"equivalence"}.}
+#'     \code{"noninferiority"}, \code{"superiority_margin"},
+#'     \code{"equivalence"}, or \code{"estimation"} for confidence
+#'     intervals.}
 #'   \item{method}{Human-readable method label.}
 #'   \item{reference}{Primary literature citation for the formula used.}
 #'   \item{parameters}{Named list of design assumptions (effect, SD, margin,
@@ -28,16 +29,35 @@
 #'   \item{dropout}{Dropout proportion used for \code{n_enrolled}.}
 #'   \item{endpoint}{Endpoint type, which selects the wording of
 #'     \code{report()}: \code{"continuous"}, \code{"two_proportions"},
-#'     \code{"one_proportion"}, \code{"mams_means"} or
-#'     \code{"mams_survival"}.}
-#'   \item{tables}{Multi-arm designs only: a named list of data frames
-#'     (stopping boundaries, stage-wise design, probabilities of arms passing
-#'     each stage).}
+#'     \code{"one_proportion"}, \code{"mams_means"},
+#'     \code{"mams_survival"}, \code{"survival"} or
+#'     \code{"confidence_interval"}.}
+#'   \item{events}{Time-to-event procedures and some confidence intervals:
+#'     number of events expected or required,
+#'     per group when there are two groups.}
+#'   \item{aim}{Time-to-event procedures only: the objective, as worded by
+#'     \code{report()}.}
+#'   \item{conf_level, interval}{Confidence interval procedures only:
+#'     confidence level and type of interval.}
+#'   \item{width_target, width_achieved}{Confidence interval procedures only:
+#'     requested width and width expected at the returned sample size. For a
+#'     one-sided limit, the distance from the estimate to the limit.}
+#'   \item{ci}{Confidence interval procedures only: estimate and expected
+#'     limits. \code{power_target} and \code{power_achieved} are \code{NULL}.}
+#'   \item{target}{Confidence interval procedures only: the quantity
+#'     estimated, as worded by \code{report()}.}
+#'   \item{tables}{Multi-arm and stratified designs only: a named list of data
+#'     frames (stopping boundaries, stage-wise design, probabilities of arms
+#'     passing each stage, sample size per stratum).}
 #'   \item{operating}{Multi-arm multi-stage time-to-event designs only:
 #'     pairwise error rate and power, familywise error rate and its
 #'     simulation standard error, power for any and for all effective arms.}
 #'   \item{notes}{Multi-arm multi-stage time-to-event designs only: messages
 #'     about the design (zero-length stages, FWER control, accrual stop).}
+#'   \item{outcomes, correlation}{Multi-arm multi-stage time-to-event designs
+#'     only: assumptions about the intermediate and definitive outcomes, and
+#'     correlation matrix of the test statistics.}
+#'   \item{call}{The call that created the object.}
 #' }
 #'
 #' @section Methods:

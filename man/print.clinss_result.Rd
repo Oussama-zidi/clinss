@@ -9,7 +9,7 @@
 \arguments{
 \item{x}{A \code{clinss_result} object.}
 
-\item{digits}{Number of significant digits for the achieved power.}
+\item{digits}{Number of digits for the achieved power or interval width.}
 
 \item{...}{Ignored.}
 }

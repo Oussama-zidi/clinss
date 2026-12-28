@@ -159,8 +159,9 @@ power_mams_means <- function(n_control, k_arms, delta1, delta0 = 0,
 #' strong control of the one-sided family-wise error rate. When \code{stages}
 #' exceeds 1, sequential conditional probability ratio test (SCPRT) futility and
 #' efficacy boundaries are returned for equally spaced interim looks; the
-#' maximum sample size is unchanged, since the SCPRT preserves the fixed-sample
-#' power (Wu et al. 2023).
+#' maximum sample size is unchanged, since the SCPRT keeps the power close to
+#' that of the fixed-sample design (Wu et al. 2023). In simulations of a design
+#' with 90\% power, two or three analyses gave 89\%.
 #'
 #' Effects are specified on the standardised scale by default (no standard
 #' deviation needed, per Remark 2 of the reference). Supply \code{sd} to give

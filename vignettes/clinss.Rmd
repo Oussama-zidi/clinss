@@ -1,0 +1,417 @@
+---
+title: "Sample size calculations with clinss"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{Sample size calculations with clinss}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", fig.width = 6,
+                      fig.height = 4, fig.align = "center")
+```
+
+`clinss` calculates sample sizes for clinical trials. This guide starts with
+the conventions shared by all functions, then goes through each type of
+endpoint with examples.
+
+```{r}
+library(clinss)
+```
+
+# First example
+
+A trial compares a treatment with a control on a continuous endpoint. We
+expect a difference of 5 units with a standard deviation of 10. We want 90%
+power with a two-sided significance level of 0.05, and we expect 10% dropout.
+
+```{r}
+res <- ss_two_means(effect = 5, sd = 10, power = 0.90, alpha = 0.05,
+                    sides = 2, dropout = 0.10)
+res
+```
+
+`report()` writes the paragraph for the protocol:
+
+```{r, results = "asis"}
+cat(report(res))
+```
+
+`summary()` adds the assumptions and the reference of the method. The result
+is a list, so each part can be used in other calculations:
+
+```{r}
+res$n
+res$n_enrolled
+res$power_achieved
+```
+
+# Conventions
+
+## Function names
+
+| Function | Question |
+|---|---|
+| `ss_*()` | How many participants are needed for this power? |
+| `power_*()` | What is the power with these sample sizes? |
+| `ss_ci_*()` | How many participants are needed for this precision? |
+| `ci_*()` | Which confidence interval can be expected with these sample sizes? |
+
+`ss_*()` functions return the smallest sample size that reaches the target,
+and the power or width really reached with that size. `power_*()` and `ci_*()`
+functions return numbers.
+
+```{r}
+power_two_means(n1 = 60, effect = 5, sd = 10, alpha = 0.05)
+```
+
+## Groups
+
+Group 1 is the treatment group and group 2 is the control group. `ratio` is
+the size of group 2 divided by the size of group 1: `ratio = 0.5` gives two
+treated participants for one control.
+
+```{r}
+ss_two_means(effect = 5, sd = 10, alpha = 0.05, ratio = 0.5)$n
+```
+
+In multi-arm designs, `ratio` is the size of one treatment arm divided by the
+size of the control arm.
+
+## Hypotheses
+
+Tests of means, proportions and hazard ratios have a `hypothesis` argument.
+For a difference (treatment minus control) where higher is better, with a
+positive margin *m*:
+
+| `hypothesis` | What the trial must show | Test |
+|---|---|---|
+| `"superiority"` | The difference is not 0 | Two-sided (or one-sided with `sides = 1`) |
+| `"noninferiority"` | The difference is above -*m* | One-sided |
+| `"superiority_margin"` | The difference is above *m* | One-sided |
+| `"equivalence"` | The difference is between -*m* and *m* | Two one-sided tests |
+
+If lower values are better, change the sign of the effect, or use the
+proportion of participants without the event.
+
+## Significance level
+
+The default is a two-sided 0.05 for superiority and a one-sided 0.025 for the
+hypotheses with a margin. Multi-arm designs are one-sided. For an equivalence
+trial at the usual level of 0.05 for each test, write `alpha = 0.05`. It is good
+practice to always write `alpha` and `sides` in your code.
+
+# Which function?
+
+| Endpoint | Design | Test | Confidence interval |
+|---|---|---|---|
+| Continuous | One group | `ss_one_mean()` | `ss_ci_one_mean()` |
+| Continuous | Paired | `ss_paired_means()` | `ss_ci_paired_means()` |
+| Continuous | Two groups | `ss_two_means()` | `ss_ci_two_means()` |
+| Continuous | Stratified survey | | `ss_ci_stratified_mean()` |
+| Continuous | Several treatments, one control | `ss_mams_means()` | |
+| Binary | One group | `ss_one_proportion()` | `ss_ci_one_proportion()` |
+| Binary | Paired | | `ss_ci_paired_proportions()` |
+| Binary | Two groups | `ss_two_proportions()` | `ss_ci_two_proportions()`, `ss_ci_ratio_proportions()` |
+| Binary | Stratified survey | | `ss_ci_stratified_proportion()` |
+| Binary | Vaccine efficacy | | `ss_ci_ve_cohort()`, `ss_ci_ve_case_control()` |
+| Survival | One group | `ss_one_hazard()` | `ss_ci_hazard()` |
+| Survival | Two groups | `ss_logrank()`, `ss_logrank_lachin()`, `ss_logrank_lakatos()` | |
+| Survival | Two groups, with a margin | `ss_cox()`, `ss_logrank_ni()` | |
+| Survival | Paired | `ss_paired_survival()` | |
+| Survival | Several treatments, several stages | `ss_mams_survival()` | |
+| Composite | Two groups | `ss_win_ratio()` | |
+| Diagnostic test | Diseased and healthy | | `ss_ci_auc()` |
+
+# Means
+
+## Non-inferiority
+
+The new treatment is accepted if it is less than 10 units worse than the
+control. We assume no true difference.
+
+```{r}
+ss_two_means(effect = 0, sd = 20, margin = 10, alpha = 0.025,
+             hypothesis = "noninferiority")
+```
+
+## Equivalence
+
+```{r}
+ss_two_means(effect = 0, sd = 10, margin = 5, alpha = 0.05, power = 0.80,
+             hypothesis = "equivalence")$n
+```
+
+## One group and paired data
+
+`effect` is the difference from the reference mean, or the mean difference
+within pairs. For pairs, `sd_diff` is the standard deviation of the
+differences. With the same standard deviation `s` for both measurements and a
+correlation `r`, it is `s * sqrt(2 * (1 - r))`.
+
+```{r}
+ss_one_mean(effect = 5, sd = 10, alpha = 0.05)$n_total
+ss_paired_means(effect = 5, sd_diff = 10 * sqrt(2 * (1 - 0.6)),
+                alpha = 0.05)$n_total
+```
+
+# Proportions
+
+```{r}
+ss_two_proportions(p1 = 0.60, p2 = 0.40, alpha = 0.05)
+```
+
+With a margin, the test of Farrington and Manning is used:
+
+```{r}
+ss_two_proportions(p1 = 0.85, p2 = 0.85, margin = 0.10, alpha = 0.025,
+                   hypothesis = "noninferiority")$n
+```
+
+For one group, the default is the exact binomial test:
+
+```{r}
+ss_one_proportion(p = 0.35, p0 = 0.20, power = 0.80, alpha = 0.05,
+                  sides = 1)
+```
+
+The power of an exact test does not always increase with the sample size. The
+function returns the first size that reaches the target.
+
+# Survival
+
+## Hazard rates
+
+Survival functions use hazard rates. `hazard_rate()` gives them from a median
+or from the survival at one time. Use the same time unit everywhere.
+
+```{r}
+h1 <- hazard_rate(surv = 0.70, time = 2)   # treatment: 70% alive at 2 years
+h2 <- hazard_rate(surv = 0.50, time = 2)   # control: 50% alive at 2 years
+h1 / h2                                    # hazard ratio
+```
+
+`accrual` is the length of the recruitment period, `followup` the time between
+the last inclusion and the analysis. `loss` is the proportion of participants
+lost per unit of time.
+
+## Logrank test, proportional hazards
+
+```{r}
+ss_logrank(h1, h2, accrual = 2, followup = 2, loss1 = 0.05, loss2 = 0.05)
+```
+
+`method` selects the formula of Schoenfeld (the default), Freedman or
+Rubinstein. If the probability of an event in each group is known, give
+`p_event1` and `p_event2` instead of the accrual and follow-up times.
+`ss_logrank_lachin()` uses the method of Lachin and Foulkes, with a recruitment
+rate that can increase or decrease.
+
+## Delayed effect, non-compliance
+
+With `ss_logrank_lakatos()` the hazards can change over time. Here the
+treatment has no effect in the first year, then halves the hazard:
+
+```{r}
+ss_logrank_lakatos(hazard1 = c(0.4, 0.2, 0.2, 0.2), hazard2 = 0.4,
+                   accrual = 1, followup = 3, noncompliance = 0.05)
+```
+
+Each value of `hazard1` applies to an equal part of the trial, here one year of
+the four years.
+
+## Margins
+
+`ss_cox()` handles the four hypotheses on the hazard ratio scale. For
+non-inferiority the margin is above 1:
+
+```{r}
+ss_cox(hr = 1, p_event1 = 0.4, p_event2 = 0.4, margin = 1.3,
+       hypothesis = "noninferiority")
+```
+
+`ss_logrank_ni()` gives a non-inferiority design from the hazard rates,
+accrual and follow-up.
+
+## Paired survival times
+
+Two eyes or two teeth of the same person are not independent. `theta` is the
+strength of the link: 1 for independence, close to 0 for a strong link.
+`frailty_correlation()` translates it into a correlation.
+
+```{r}
+frailty_correlation(0.6)
+ss_paired_survival(hazard1 = 0.3, hazard2 = 0.5, theta = 0.6, accrual = 2,
+                   followup = 2)$n
+```
+
+## Win ratio
+
+The win ratio compares pairs of participants on a list of outcomes ordered by
+importance. `p_tie` is the probability that a pair is tied.
+
+```{r}
+ss_win_ratio(win_ratio = 1.4, p_tie = 0.10)$n
+```
+
+Give one win ratio per stratum for a stratified design:
+
+```{r}
+ss_win_ratio(win_ratio = c(1.5, 1.3), p_tie = 0.10, strata = c(0.4, 0.6))
+```
+
+# Several treatments
+
+## Continuous outcome
+
+Three doses are compared with one control. The best dose has an effect of
+0.545 standard deviations and the others at most 0.178. There is one interim
+analysis.
+
+```{r}
+ss_mams_means(delta1 = 0.545, delta0 = 0.178, k_arms = 3, power = 0.90,
+              alpha = 0.05, stages = 2)
+```
+
+At the interim analysis, a dose below the lower limit is dropped, and the
+trial stops for efficacy if a dose is above the upper limit.
+
+## Time-to-event outcome
+
+`arms` is the number of arms recruiting at each stage, control included.
+`alpha` and `power` are given for each stage. This design has two stages: four
+arms, then two.
+
+```{r}
+ss_mams_survival(arms = c(4, 2), accrual = 300, alpha = c(0.25, 0.025),
+                 power = c(0.95, 0.90), hr1 = 0.70, surv_time = 2,
+                 fwer = FALSE)
+```
+
+`fwer = FALSE` skips the simulation of the familywise error rate to save time.
+Leave it out for a real design, and set `seed` to be able to repeat the result.
+
+# Confidence intervals
+
+When the aim is to estimate rather than to test, the sample size is chosen so
+that the interval is narrow enough. `width` is the full distance between the
+two limits: for "plus or minus 5 points", `width` is 0.10.
+
+```{r}
+ss_ci_one_proportion(width = 0.10, p = 0.30)
+```
+
+For a one-sided interval, `width` is the distance between the estimate and the
+limit:
+
+```{r}
+ss_ci_one_proportion(width = 0.05, p = 0.90, interval = "lower")$n_total
+```
+
+## Two groups
+
+```{r}
+ss_ci_two_means(width = 5, sd1 = 10, sd2 = 12, equal_var = FALSE)$n
+ss_ci_two_proportions(width = 0.20, p1 = 0.60, p2 = 0.40)$n
+ss_ci_ratio_proportions(width = 0.50, p1 = 0.60, p2 = 0.40)$n
+```
+
+Most functions for proportions offer several methods. `ci_two_proportions()`
+compares them on the same data:
+
+```{r}
+methods <- c("newcombe", "mn", "fm", "gn", "wald")
+t(sapply(methods, function(m) {
+  ci_two_proportions(n1 = 40, p1 = 0.60, p2 = 0.40, method = m)
+}))
+```
+
+## Vaccine efficacy
+
+Vaccine efficacy is 1 minus the relative risk (cohort) or 1 minus the odds
+ratio (case-control). We expect an efficacy of 70% and want an interval of
+about 20 points.
+
+```{r}
+# cohort: 5% of the unvaccinated participants get the disease
+ss_ci_ve_cohort(width = 0.20, ve = 0.70, attack_rate = 0.05)
+
+# case-control: 60% of the controls are vaccinated, 2 controls per case
+ss_ci_ve_case_control(width = 0.20, ve = 0.70, coverage = 0.60, ratio = 2)$n
+```
+
+The default method gives the same sizes as the calculator of the World Health
+Organization (2021).
+
+## Stratified design
+
+Three regions of known size are sampled in proportion to their population:
+
+```{r}
+ss_ci_stratified_proportion(width = 0.06, p = c(0.10, 0.15, 0.20),
+                            stratum_size = c(2000, 3000, 5000))
+```
+
+## ROC curve and hazard rate
+
+```{r}
+ss_ci_auc(width = 0.10, auc = 0.80)$n
+ss_ci_hazard(width = 0.20, hazard = 0.50, p_event = 0.60)
+```
+
+# Sensitivity analysis
+
+The assumptions are uncertain, so a protocol should show how the sample size
+changes with them. `as.data.frame()` gives one row per design:
+
+```{r}
+designs <- lapply(c(8, 10, 12, 14), function(s) {
+  ss_two_means(effect = 5, sd = s, alpha = 0.05)
+})
+tab <- do.call(rbind, lapply(designs, as.data.frame))
+tab$sd <- c(8, 10, 12, 14)
+tab[, c("sd", "n_total", "power_achieved")]
+```
+
+A power curve uses the `power_*()` function:
+
+```{r, fig.alt = "Power against the number of participants per group for three effects. Power increases with sample size and is higher for larger effects."}
+n <- seq(20, 200, by = 5)
+effects <- c(4, 5, 6)
+power <- sapply(effects, function(d) {
+  sapply(n, function(k) power_two_means(k, effect = d, sd = 10, alpha = 0.05))
+})
+matplot(n, power, type = "l", lty = 1:3, col = 1, ylim = c(0, 1),
+        xlab = "Participants per group", ylab = "Power")
+abline(h = 0.9, col = "grey60")
+legend("bottomright", legend = paste("Effect", effects), lty = 1:3, bty = "n")
+```
+
+# Validation and stability
+
+Every function has been compared with published examples or an independent
+calculation. The validation dossier, its results and the scripts to repeat it
+are installed with the package:
+
+```{r, eval = FALSE}
+list.files(system.file("validation", package = "clinss"))
+source(system.file("validation", "run-validation.R", package = "clinss"))
+```
+
+From version 0.6.0, the names of the functions, their arguments and their
+default values do not change from one version to the next. Numerical results
+change only to correct an error. `?clinss_api` gives the details.
+
+# Good practice
+
+* Write every assumption in the call, even when it is the default value.
+* Keep the script, the version of the package and the output of `summary()`
+  with the trial documents.
+* Survival formulas are approximations for large samples. For a small trial,
+  check the design by simulation. The scripts of the validation folder can
+  serve as examples.
+* Ask a second statistician to repeat the calculation.

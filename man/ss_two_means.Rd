@@ -8,7 +8,7 @@ ss_two_means(
   effect,
   sd,
   power = 0.9,
-  alpha = 0.025,
+  alpha = if (hypothesis == "superiority") 0.05 else 0.025,
   ratio = 1,
   hypothesis = c("superiority", "noninferiority", "superiority_margin", "equivalence"),
   margin = NULL,
@@ -27,7 +27,8 @@ values favour group 1.}
 
 \item{alpha}{Significance level. For one-sided hypotheses (all
 margin-based types) this is the one-sided alpha; for two-sided
-superiority it is the two-sided alpha.}
+superiority it is the two-sided alpha. Default: 0.05 for superiority,
+0.025 for the other hypotheses.}
 
 \item{ratio}{Allocation ratio \eqn{r = n_2 / n_1}. Default 1 gives
 equal allocation.}

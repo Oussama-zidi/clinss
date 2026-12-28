@@ -101,6 +101,7 @@ fm_null_se <- function(p1, p2, n1, n2, d0) {
 #' @param p1 True proportion in group 1.
 #' @param p2 True proportion in group 2.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin on the risk difference scale, required for
@@ -125,7 +126,7 @@ fm_null_se <- function(p1, p2, n1, n2, d0) {
 #'
 #' @export
 power_two_proportions <- function(n1, n2 = n1, p1, p2,
-                                  alpha = 0.025,
+                                  alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                                   hypothesis = c("superiority",
                                                  "noninferiority",
                                                  "superiority_margin",
@@ -191,7 +192,7 @@ power_two_proportions <- function(n1, n2 = n1, p1, p2,
 #' @param p2 True (anticipated) proportion in group 2 (control).
 #' @param power Target power (e.g., 0.80 or 0.90).
 #' @param alpha Significance level. One-sided for margin-based hypotheses
-#'   (e.g., 0.025); two-sided for superiority (e.g., 0.05).
+#'   (default 0.025); two-sided for superiority (default 0.05).
 #' @param ratio Allocation ratio \eqn{r = n_2 / n_1}.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
@@ -231,7 +232,7 @@ power_two_proportions <- function(n1, n2 = n1, p1, p2,
 #' @export
 ss_two_proportions <- function(p1, p2,
                                power = 0.90,
-                               alpha = 0.025,
+                               alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                                ratio = 1,
                                hypothesis = c("superiority", "noninferiority",
                                               "superiority_margin",

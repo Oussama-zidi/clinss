@@ -251,3 +251,196 @@ are therefore compared with `method = "classic"`.
 
 Not included: simulated between-stage correlations (simcorr), and therefore
 efficacy boundaries when the I and D outcomes differ.
+
+## Survival endpoints (v0.4.0)
+
+Published values were taken from the publications as quoted in secondary
+documentation. Check them against the original pages before using this log in
+a qualification file.
+
+| Procedure | Published design | Published | clinss |
+|---|---|---|---|
+| ss_one_hazard | Jung (2013): hazards 0.462 vs 0.693, one-sided 0.10, power 0.90 | 77 participants | power 0.902 at 77 |
+| ss_logrank, Freedman | Wu (2018, pp. 75-76): survival 0.6 vs 0.5 at 3 years, accrual 5, follow-up 3 | 576 in total | 576 |
+| ss_logrank, Rubinstein | Wu (2018, p. 73), same design | 571 in total | 570 |
+| ss_logrank, Schoenfeld | Wu (2018, p. 73), same design | 567 in total | 566 |
+| ss_logrank, Freedman | Machin et al. (1997, p. 180): survival 0.25 vs 0.50 | 62 per group | 62 |
+| ss_logrank, Freedman | Fayers and Machin (2016, p. 297): survival 0.65 vs 0.75 | 660 in total | 660 |
+| ss_logrank_lachin | Lachin and Foulkes (1986): hazards 0.2 vs 0.3, accrual 3, follow-up 2 | power 0.90 at 378 | 0.9012 |
+| ss_logrank_lakatos | Lakatos (1988): hazards 0.5 vs 1, losses, drop-in and non-compliance | 139 in total | power 0.9018 at 139 |
+| ss_cox | Chow, Shao and Wang (2008, p. 179), non-inferiority form | about 100 per group (1) | 101 per group |
+| ss_cox | same source, equivalence | 86 per group (1) | 86 per group |
+| ss_logrank_ni | Jung et al. (2005, pp. 974-975): margin 1.3, hazard 0.0446 | 499 events, 1891 in total | 499 events, 1890 |
+| ss_paired_survival, logrank | Jung (2008, p. 3360): without and with loss | 106 and 121 pairs (2) | 107 and 122 pairs |
+| ss_paired_survival, km | Su, Li and Shyr (2014, Table B.2) | 37 pairs | 37 pairs |
+| ss_win_ratio | Yu and Ganju (2022): win ratio 1.43, 16% ties, 250 per group | power 0.838 | 0.8382 |
+
+(1) The book prints twice these sizes because of an extra factor 2.
+(2) Power is just below 0.90 at the published sizes; clinss always returns a
+size that reaches the target.
+
+Differences of one participant come from rounding: clinss uses whole numbers
+in both groups.
+
+Notes on the methods:
+
+- Lakatos: the hazard ratio of each interval uses the hazard rates, not the
+  interval probabilities, so results depend little on the number of
+  intervals. Event probabilities agree with the closed form under
+  proportional hazards.
+- Non-inferiority logrank: the null and alternative variances follow from the
+  share of events in each group, p = HR n1 / (HR n1 + n2).
+- Paired survival: the covariance within pairs is integrated on a grid after
+  a change of variables that removes the singularity of the positive stable
+  model. With theta close to 1, power equals that of two separate groups.
+- Paired Kaplan-Meier test: the difference between the curves is weighted by
+  the administrative censoring distribution. This weight reproduces the
+  published size.
+
+Monte Carlo confirmation (`inst/validation/simulations-survival.R`, seed
+2026, 10,000 replicates, 5,000 for paired designs):
+
+| Design | Calculated power | Simulated (SE) |
+|---|---|---|
+| One hazard rate, 77 participants | 0.9023 | 0.9194 (0.0027) |
+| Logrank, Schoenfeld | 0.9012 | 0.8948 (0.0031) |
+| Logrank, Freedman | 0.9018 | 0.9141 (0.0028) |
+| Logrank, Rubinstein | 0.9026 | 0.9093 (0.0029) |
+| Logrank, Lachin-Foulkes, 5% yearly loss | 0.9011 | 0.9057 (0.0029) |
+| Logrank, delayed effect (Lakatos) | 0.9008 | 0.9024 (0.0030) |
+| Non-inferiority logrank | 0.9006 | 0.9028 (0.0030) |
+| Non-inferiority logrank, type I error (nominal 0.025) | 0.0250 | 0.0234 (0.0015) |
+| Paired logrank, 75 pairs | 0.9036 | 0.9396 (0.0034) |
+| Paired logrank, 771 pairs | 0.9002 | 0.9032 (0.0042) |
+| Paired Kaplan-Meier, 61 pairs | 0.9018 | 0.9058 (0.0041) |
+| Paired Kaplan-Meier, 722 pairs | 0.9003 | 0.9046 (0.0042) |
+| Win ratio | 0.9000 | 0.9049 (0.0029) |
+
+The formulas are large-sample approximations. They are slightly conservative
+for the paired logrank test and for one hazard rate when there are fewer than
+about 100 participants or pairs, and the gap closes as the design grows.
+
+## Confidence intervals (v0.5.0)
+
+Published values were taken from the publications as quoted in secondary
+documentation. Check them against the original pages before using this log in
+a qualification file.
+
+| Procedure | Published result | Published | clinss |
+|---|---|---|---|
+| ss_ci_one_mean | Moore and McCabe (1999): SD 3 known, half-width 2 | 9 | 9 |
+| ss_ci_one_mean | Ostle and Malone (1988): SD 7 known, half-width 5 | 8 | 8 |
+| ss_ci_two_means | Ostle and Malone (1988): Welch, 90%, half-width 13.433, 6 in group 2 | 7 | 7 |
+| ci_two_means | Zar (1984): 6 and 7 participants, pooled SD 0.7206 | half-width 0.88 | 0.882 |
+| ss_ci_stratified_mean | Yamane (1967): three strata, 99.73%, half-width 3 | 432 | 433 (1) |
+| ss_ci_stratified_proportion | Yamane (1967): three strata, 99.73%, half-width 0.03 | 1200 (2) | 1200 |
+| ss_ci_one_proportion, exact | Fleiss, Levin and Paik (2003): lower limit, p 0.92 | 25 | 25 |
+| ss_ci_one_proportion, Wilson with correction | Newcombe (1998): 1/29 | 29 | 29 |
+| ss_ci_one_proportion, exact | Lachin (2000): no event, upper limit 0.01 | 299 | 299 |
+| ci_two_proportions, Newcombe | Newcombe (1998): 9/10 vs 3/10 | 0.1705 to 0.8090 | same |
+| ci_two_proportions, Miettinen-Nurminen | same data | 0.1700 to 0.8406 | same |
+| ci_two_proportions, Gart-Nam | Gart and Nam (1990): 7/25 vs 2/25 | width 0.4281 | 0.4281 |
+| ci_ratio_proportions, Farrington-Manning | Gart and Nam (1988): 6/10 vs 6/20 | 0.84 to 4.59 | same |
+| ci_ratio_proportions, Gart-Nam | same data | 0.82 to 4.95 | same |
+| ci_ratio_proportions, logarithm + 1/2 | same data | 0.88 to 4.31 | same |
+| ci_ratio_proportions, logarithm | Katz et al. (1978), lower limit | 0.97 | 0.974 |
+| ci_paired_proportions, Newcombe | Newcombe (1998), paired data | width 0.273 | 0.27305 |
+| ci_paired_proportions, Wald | same, without and with correction | widths 0.2716 and 0.3116 | same |
+| ci_paired_proportions, Agresti-Min | Agresti and Min (2005) | width about 0.22 | 0.2195 |
+| ci_paired_proportions, Bonett-Price | Bonett and Price (2012) | width 0.163 | 0.1625 |
+| ss_ci_ve_cohort | O'Neill (1988): efficacy 0.8, attack rate 0.005, width 0.24 | 14224 per group | 14224 |
+| ss_ci_ve_case_control | O'Neill (1988): efficacy 0.8, coverage 0.2, width 0.24, 4 controls | 280 cases | 281 (3) |
+| ss_ci_hazard | Nelson (1982): 90% upper limit | 10 events | 10 |
+
+(1) Stratum sizes are rounded up, which can add up to one participant per
+stratum. (2) The book prints 1210, which does not match its own stratum
+sizes. (3) At 280 cases the width is just above 0.24.
+
+Independent implementations, checked on every `R CMD check`: `t.test()`,
+`binom.test()`, `prop.test()`, the formulas read from the World Health
+Organization workbook (90 designs, exact match), and the test equations that
+define the score limits.
+
+Monte Carlo confirmation (`inst/validation/simulations-ci.R`, seed 2026,
+4,000 replicates per row, 95% intervals; standard error of the coverage about
+0.0035). The width ratio is the average simulated width over the target.
+
+| Procedure | Total n | Coverage | Width ratio |
+|---|---|---|---|
+| One mean | 123 | 0.943 | 0.997 |
+| Two means, Welch | 194 | 0.951 | 0.993 |
+| Stratified mean | 328 | 0.949 | 0.999 |
+| One proportion, exact | 264 | 0.968 | 0.998 |
+| One proportion, wilson | 245 | 0.954 | 0.995 |
+| One proportion, wald | 246 | 0.938 | 0.996 |
+| Difference of proportions, newcombe | 166 | 0.948 | 0.993 |
+| Difference of proportions, mn | 170 | 0.946 | 0.990 |
+| Difference of proportions, fm | 168 | 0.950 | 0.993 |
+| Difference of proportions, gn | 170 | 0.948 | 0.988 |
+| Difference of proportions, wald | 166 | 0.949 | 0.992 |
+| Vaccine efficacy, cohort, log | 6068 | 0.950 | 1.006 |
+| Vaccine efficacy, cohort, log_half | 6100 | 0.955 | 1.006 |
+| Vaccine efficacy, cohort, mn | 6010 | 0.947 | 1.001 |
+| Vaccine efficacy, cohort, fm | 6008 | 0.950 | 1.009 |
+| Vaccine efficacy, cohort, gn | 6006 | 0.946 | 1.005 |
+| Vaccine efficacy, case-control, log | 822 | 0.949 | 1.007 |
+| Vaccine efficacy, case-control, log_half | 825 | 0.952 | 1.004 |
+| Vaccine efficacy, case-control, mn | 819 | 0.952 | 1.007 |
+| Vaccine efficacy, case-control, fm | 819 | 0.952 | 1.006 |
+| Paired proportions, newcombe | 198 | 0.953 | 0.997 |
+| Paired proportions, agresti_min | 198 | 0.945 | 0.994 |
+| Paired proportions, bonett_price | 201 | 0.958 | 0.995 |
+| Area under the ROC curve | 302 | 0.950 | 0.996 |
+| Hazard rate, fixed number of events | 96 | 0.942 | 1.010 |
+
+The exact interval for one proportion covers more than 95% and the Wald
+interval less than 95%, as expected from the literature.
+
+## Full validation run (v0.6.0)
+
+`run-validation.R` recalculates the reference values of all modules and
+writes `validation-results.md`: 66 comparisons, all within the accepted
+difference. The scope, methods and limits are described in
+`validation-dossier.md`.
+
+The simulations of v0.1 to v0.3 were repeated with a script that is now
+shipped (`simulations-means-proportions.R`, seed 2026, 20,000 replicates,
+40,000 for multi-arm designs):
+
+| Design | Calculated | Simulated (SE) |
+|---|---|---|
+| Two means, superiority | 0.9032 | 0.9035 (0.0021) |
+| Two means, superiority, type I error | 0.0500 | 0.0533 (0.0016) |
+| Two means, non-inferiority, ratio 2 | 0.9014 | 0.9029 (0.0021) |
+| Two means, non-inferiority, ratio 2, type I error | 0.0250 | 0.0246 (0.0011) |
+| Two means, equivalence | 0.8029 | 0.8035 (0.0028) |
+| Two means, equivalence, type I error | 0.0500 | 0.0481 (0.0015) |
+| One mean, superiority | 0.9000 | 0.9012 (0.0021) |
+| Paired means, superiority | 0.9016 | 0.8988 (0.0021) |
+| Two proportions, superiority | 0.9017 | 0.9069 (0.0021) |
+| Two proportions, superiority, type I error | 0.0500 | 0.0511 (0.0016) |
+| Two proportions, non-inferiority | 0.9003 | 0.9022 (0.0021) |
+| Two proportions, non-inferiority, type I error | 0.0250 | 0.0244 (0.0011) |
+| One proportion, exact test | 0.8064 | 0.8025 (0.0028) |
+| One proportion, exact test, type I error (at most 0.05) | 0.0500 | 0.0411 (0.0014) |
+| Multi-arm, 3 treatments, 1 stage(s) | 0.9031 | 0.9018 (0.0015) |
+| Multi-arm, 3 treatments, 1 stage(s), familywise error | 0.0500 | 0.0506 (0.0011) |
+| Multi-arm, 3 treatments, 2 stage(s) | 0.9031 | 0.8924 (0.0015) |
+| Multi-arm, 3 treatments, 2 stage(s), familywise error | 0.0500 | 0.0520 (0.0011) |
+| Multi-arm, 3 treatments, 3 stage(s) | 0.9031 | 0.8902 (0.0016) |
+| Multi-arm, 3 treatments, 3 stage(s), familywise error | 0.0500 | 0.0510 (0.0011) |
+
+For multi-arm designs, the calculated power is that of the fixed-sample
+design. With one or two interim analyses the simulated power is about one
+point lower (0.89 instead of 0.90), because a few effective treatments are
+dropped early. The familywise error stays close to 0.05. `report()` now says
+that interim analyses change the power slightly.
+
+Changes to the text of `report()` in this version: one-sample and paired
+designs are described with their own words (reference mean, pairs) instead of
+the wording for two groups.
+
+Default value changed in this version: `alpha` is 0.05 instead of 0.025 for
+superiority tests of means and proportions. It stays 0.025 for hypotheses with
+a margin. The calculations are unchanged; block 56 of `tests/tests.R` checks the
+new default.

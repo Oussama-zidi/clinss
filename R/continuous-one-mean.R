@@ -27,7 +27,8 @@ REF_ONE_MEAN <- paste(
 # ---------------------------------------------------------------------------
 
 #' @keywords internal
-power_one_mean <- function(n, effect, sd, alpha = 0.025,
+power_one_mean <- function(n, effect, sd,
+                           alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                            hypothesis = "superiority", margin = NULL,
                            sides = if (hypothesis == "superiority") 2L else 1L,
                            test = "t") {
@@ -146,6 +147,7 @@ ss_one_mean_engine <- function(effect, sd, power, alpha, hypothesis, margin,
 #' @param sd Standard deviation of the endpoint.
 #' @param power Target power.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin; required for margin-based hypotheses.
@@ -170,7 +172,8 @@ ss_one_mean_engine <- function(effect, sd, power, alpha, hypothesis, margin,
 #'
 #' @export
 ss_one_mean <- function(effect, sd,
-                        power = 0.90, alpha = 0.025,
+                        power = 0.90,
+                        alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                         hypothesis = c("superiority", "noninferiority",
                                        "superiority_margin", "equivalence"),
                         margin = NULL,
@@ -200,6 +203,7 @@ ss_one_mean <- function(effect, sd,
 #'   \eqn{\sigma_d = \sigma \sqrt{2(1 - \rho)}}.
 #' @param power Target power.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin; required for margin-based hypotheses.
@@ -232,7 +236,8 @@ ss_one_mean <- function(effect, sd,
 #'
 #' @export
 ss_paired_means <- function(effect, sd_diff,
-                            power = 0.90, alpha = 0.025,
+                            power = 0.90,
+                            alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                             hypothesis = c("superiority", "noninferiority",
                                            "superiority_margin", "equivalence"),
                             margin = NULL,

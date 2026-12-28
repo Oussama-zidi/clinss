@@ -9,7 +9,7 @@ power_two_proportions(
   n2 = n1,
   p1,
   p2,
-  alpha = 0.025,
+  alpha = if (hypothesis == "superiority") 0.05 else 0.025,
   hypothesis = c("superiority", "noninferiority", "superiority_margin", "equivalence"),
   margin = NULL,
   sides = if (hypothesis == "superiority") 2L else 1L
@@ -24,7 +24,8 @@ power_two_proportions(
 
 \item{p2}{True proportion in group 2.}
 
-\item{alpha}{Significance level (one-sided for margin-based hypotheses).}
+\item{alpha}{Significance level (one-sided for margin-based hypotheses).
+Default: 0.05 for superiority, 0.025 for the other hypotheses.}
 
 \item{hypothesis}{One of \code{"superiority"}, \code{"noninferiority"},
 \code{"superiority_margin"}, or \code{"equivalence"}.}

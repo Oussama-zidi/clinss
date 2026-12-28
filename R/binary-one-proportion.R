@@ -75,6 +75,7 @@ exact_crit_lower <- function(n, pb, alpha) {
 #' @param p True (anticipated) proportion.
 #' @param p0 Reference (null) proportion.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin, required for margin-based hypotheses.
@@ -99,7 +100,7 @@ exact_crit_lower <- function(n, pb, alpha) {
 #'
 #' @export
 power_one_proportion <- function(n, p, p0,
-                                 alpha = 0.025,
+                                 alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                                  hypothesis = c("superiority",
                                                 "noninferiority",
                                                 "superiority_margin",
@@ -213,6 +214,7 @@ power_one_proportion <- function(n, p, p0,
 #' @param p0 Reference (null) proportion.
 #' @param power Target power.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin, required for margin-based hypotheses.
@@ -243,7 +245,8 @@ power_one_proportion <- function(n, p, p0,
 #'
 #' @export
 ss_one_proportion <- function(p, p0,
-                              power = 0.90, alpha = 0.025,
+                              power = 0.90,
+                              alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                               hypothesis = c("superiority", "noninferiority",
                                              "superiority_margin",
                                              "equivalence"),

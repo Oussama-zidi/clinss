@@ -58,8 +58,9 @@ configuration power reaches the target, using a Dunnett critical value for
 strong control of the one-sided family-wise error rate. When \code{stages}
 exceeds 1, sequential conditional probability ratio test (SCPRT) futility and
 efficacy boundaries are returned for equally spaced interim looks; the
-maximum sample size is unchanged, since the SCPRT preserves the fixed-sample
-power (Wu et al. 2023).
+maximum sample size is unchanged, since the SCPRT keeps the power close to
+that of the fixed-sample design (Wu et al. 2023). In simulations of a design
+with 90\% power, two or three analyses gave 89\%.
 }
 \details{
 Effects are specified on the standardised scale by default (no standard

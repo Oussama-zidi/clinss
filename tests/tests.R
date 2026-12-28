@@ -158,7 +158,6 @@ expect_error(ss_two_means(effect = -3, sd = 10, margin = 2,
 expect_error(ss_two_means(effect = 6, sd = 10, margin = 5,
                           hypothesis = "equivalence"))             # |eff|>=m
 
-cat("All clinss tests passed.\n")
 
 # ===========================================================================
 # v0.2.0: Binary endpoints
@@ -580,4 +579,498 @@ expect_error(ss_mams_survival(arms = 3, accrual = 100, alpha = c(0.5, 0.025),
                               power = c(0.95, 0.9), hr1 = 0.75, surv_time = 2,
                               n_sim = 1000))                   # too few sims
 
-cat("All clinss v0.3.0 tests passed.\n")
+# ===========================================================================
+# Survival endpoints (v0.4.0)
+# ===========================================================================
+
+near <- function(x, y, tol) all(abs(x - y) < tol)
+
+# ---------------------------------------------------------------------------
+# 34. Hazard rates and event probabilities
+# ---------------------------------------------------------------------------
+stopifnot(near(hazard_rate(median = 12), log(2) / 12, tol),
+          near(exp(-2 * hazard_rate(surv = 0.7, time = 2)), 0.7, tol))
+# closed form against direct integration over the entry time
+direct <- integrate(function(u) {
+  total <- 0.3 - log(1 - 0.1)
+  0.3 / total * (1 - exp(-total * (2 + 3 * u)))
+}, 0, 1)$value
+stopifnot(near(event_probability(0.3, accrual = 3, followup = 2, loss = 0.1),
+               direct, 1e-8),
+          near(event_probability(0.3, 0, 2), 1 - exp(-0.6), tol))
+
+# ---------------------------------------------------------------------------
+# 35. One hazard rate: Jung (2013) example, 77 participants, power 0.90
+# ---------------------------------------------------------------------------
+stopifnot(near(power_one_hazard(77, 0.462, 0.693, accrual = 77 / 60,
+                                followup = 1, alpha = 0.1, sides = 1),
+               0.902, 0.001))
+r <- ss_one_hazard(0.315, 0.45, accrual = 1, followup = 1)
+events_needed <- (qnorm(0.975) + qnorm(0.9))^2 / log(0.7)^2
+stopifnot(r$n_total == ceiling(events_needed /
+                                 event_probability(0.315, 1, 1)))
+
+# ---------------------------------------------------------------------------
+# 36. Logrank, proportional hazards: Wu (2018) design, survival 0.6 vs 0.5 at
+#     3 years, accrual 5, follow-up 3, one-sided 0.05, power 0.90. Published
+#     totals 576 (Freedman), 571 (Rubinstein) and 567 (Schoenfeld).
+# ---------------------------------------------------------------------------
+wu <- function(m) ss_logrank(hazard_rate(surv = 0.6, time = 3),
+                             hazard_rate(surv = 0.5, time = 3), accrual = 5,
+                             followup = 3, sides = 1, method = m)$n_total
+stopifnot(wu("freedman") == 576, abs(wu("rubinstein") - 571) <= 1,
+          abs(wu("schoenfeld") - 567) <= 1)
+
+# Freedman formula with event probabilities: Machin et al. (1997), 62 per
+# group; Fayers and Machin (2016), 660 in total
+r <- ss_logrank(-log(0.5), -log(0.25), p_event1 = 0.5, p_event2 = 0.75,
+                sides = 1, method = "freedman")
+stopifnot(all(r$n == 62))
+r <- ss_logrank(-log(0.75), -log(0.65), p_event1 = 0.25, p_event2 = 0.35,
+                power = 0.8, method = "freedman")
+stopifnot(r$n_total == 660)
+
+# closed-form number of events (Schoenfeld)
+r <- ss_logrank(0.2, 0.3, accrual = 2, followup = 2)
+d <- 4 * (qnorm(0.975) + qnorm(0.9))^2 / log(2 / 3)^2
+stopifnot(sum(r$events) >= d, sum(r$events) < d + 2)
+
+# ---------------------------------------------------------------------------
+# 37. Lachin and Foulkes (1986): 378 participants, power 0.90
+# ---------------------------------------------------------------------------
+stopifnot(near(power_logrank_lachin(189, hazard1 = 0.2, hazard2 = 0.3,
+                                    accrual = 3, followup = 2, sides = 1),
+               0.90, 0.002))
+# entry pattern: close to uniform gives the uniform result; late entry gives
+# fewer events and lower power
+lf <- function(m) power_logrank_lachin(150, hazard1 = 0.2, hazard2 = 0.3,
+                                       accrual = 3, followup = 1,
+                                       median_entry = m)
+stopifnot(near(lf(0.5001), lf(0.5), 1e-4), lf(0.7) < lf(0.5),
+          lf(0.3) > lf(0.5))
+
+# ---------------------------------------------------------------------------
+# 38. Lakatos (1988): 139 participants, power 0.90
+# ---------------------------------------------------------------------------
+lak <- function(n1, n2) {
+  power_logrank_lakatos(n1, n2, hazard1 = 0.5, hazard2 = 1, accrual = 0,
+                        followup = 2, loss1 = 0.03, loss2 = 0.03,
+                        noncompliance = 0.04, dropin = 0.05)
+}
+stopifnot(lak(70, 69) >= 0.9, lak(69, 68) < 0.9)
+# proportional hazards: agrees with the exponential event probabilities, and
+# uniform entry equals an entry pattern with equal parts
+r <- ss_logrank_lakatos(0.2, 0.3, accrual = 2, followup = 3, loss1 = 0.1,
+                        loss2 = 0.1)
+stopifnot(near(r$events / r$n, c(event_probability(0.2, 2, 3, 0.1),
+                                 event_probability(0.3, 2, 3, 0.1)), 1e-3))
+a <- power_logrank_lakatos(100, hazard1 = c(0.4, 0.2), hazard2 = 0.4,
+                           accrual = 2, followup = 2)
+b <- power_logrank_lakatos(100, hazard1 = c(0.4, 0.2), hazard2 = 0.4,
+                           accrual = 2, followup = 2, entry = c(1, 1, 1))
+stopifnot(near(a, b, 1e-8))
+
+# ---------------------------------------------------------------------------
+# 39. Cox model: Chow, Shao and Wang (2008, p. 179), corrected for the factor
+#     2 in the printed formula: about 100 per group for superiority by a
+#     margin and 86 per group for equivalence. Mirror designs agree.
+# ---------------------------------------------------------------------------
+r <- ss_cox(1.35, 0.8, 0.8, "noninferiority", margin = 2, power = 0.8,
+            alpha = 0.05)
+m <- ss_cox(1 / 2, 0.8, 0.8, "superiority_margin", margin = 1 / 1.35,
+            power = 0.8, alpha = 0.05)
+e <- ss_cox(1, 0.8, 0.8, "equivalence", margin = exp(0.5), power = 0.8,
+            alpha = 0.05)
+stopifnot(abs(r$n[1] - 100) <= 1, r$n_total == m$n_total, all(e$n == 86))
+# superiority equals the Schoenfeld logrank formula
+stopifnot(near(power_cox(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6),
+               power_logrank(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6),
+               tol))
+
+# ---------------------------------------------------------------------------
+# 40. Non-inferiority logrank: Jung et al. (2005), 499 events, 1891
+#     participants
+# ---------------------------------------------------------------------------
+r <- ss_logrank_ni(margin = 1.3, hazard2 = 0.0446, accrual = 3.8,
+                   followup = 5, alpha = 0.05)
+stopifnot(abs(r$n_total - 1891) <= 1, round(sum(r$events)) == 499)
+
+# ---------------------------------------------------------------------------
+# 41. Paired survival: Jung (2008) 106 and 121 pairs (107 and 122 when the
+#     power must reach 0.90); Su et al. (2014) 37 pairs
+# ---------------------------------------------------------------------------
+pairs <- function(...) ss_paired_survival(...)$n_total
+stopifnot(pairs(0.3, 0.5, 0.9, 3, 2) == 107,
+          pairs(0.3, 0.5, 0.9, 3, 2, loss = 1 - exp(-0.1)) == 122,
+          pairs(0.35, 0.5, 0.3, 3, 2, loss = 1 - exp(-0.1), test = "km",
+                power = 0.8) == 37)
+# theta close to 1 (independence): pairs behave like two separate groups
+paired <- power_paired_survival(200, 0.3, 0.4, 0.999, 3, 2)
+separate <- power_logrank(200, hr = 0.75,
+                          p_event1 = event_probability(0.3, 3, 2),
+                          p_event2 = event_probability(0.4, 3, 2))
+stopifnot(near(paired, separate, 0.01),
+          near(frailty_correlation(0.999), 0, 0.01))
+
+# ---------------------------------------------------------------------------
+# 42. Win ratio: Yu and Ganju (2022), power 0.838; stratified power against a
+#     direct calculation; one stratum equals no stratum
+# ---------------------------------------------------------------------------
+stopifnot(near(power_win_ratio(250, win_ratio = 1.43, p_tie = 0.16), 0.838,
+               0.0005))
+wr <- (1.5 * 0.31 + 2.2 * 0.32) / (1.5 * 0.19 + 2.2 * 0.18)
+v <- 16 * (1.5^2 + 2.2^2) * 100 / (3.7 * 100)^2
+stopifnot(near(power_win_ratio(c(50, 50), win_ratio = c(31 / 19, 32 / 18),
+                               p_tie = 0.5, weights = c(1.5, 2.2),
+                               sides = 1),
+               pnorm(log(wr) / sqrt(v) - qnorm(0.95)), tol),
+          near(power_win_ratio(c(60, 90), win_ratio = c(1.5, 1.5)),
+               power_win_ratio(150, win_ratio = 1.5), tol))
+r <- ss_win_ratio(c(1.5, 1.6, 1.5), p_tie = 0.3, ratio = 2)
+stopifnot(nrow(r$tables$strata) == 3, sum(r$tables$strata$n1) == r$n[1],
+          all(r$tables$strata$n2 == 2 * r$tables$strata$n1))
+
+# ---------------------------------------------------------------------------
+# 43. Survival results: smallest n, unequal groups, methods, dropout
+# ---------------------------------------------------------------------------
+r <- ss_logrank(0.2, 0.3, accrual = 2, followup = 2, ratio = 0.5,
+                dropout = 0.1)
+pw <- function(n1) power_logrank(n1, ceiling(n1 / 2), hr = 2 / 3,
+                                 p_event1 = event_probability(0.2, 2, 2),
+                                 p_event2 = event_probability(0.3, 2, 2))
+stopifnot(pw(r$n[[1]]) >= 0.9, pw(r$n[[1]] - 1) < 0.9,
+          r$n_enrolled == sum(ceiling(r$n / 0.9)))
+all_survival <- list(
+  ss_one_hazard(0.315, 0.45, 1, 1), r,
+  ss_logrank_lachin(0.2, 0.3, 2, 2, median_entry = 0.6),
+  ss_logrank_lakatos(c(0.4, 0.2), 0.4, 1, 2),
+  ss_cox(1, 0.4, 0.4, "noninferiority", 1.3),
+  ss_logrank_ni(1.3, 1, 0.3, 2, 2),
+  ss_paired_survival(0.3, 0.5, 0.6, 2, 2), ss_win_ratio(1.4, 0.1))
+for (x in all_survival) {
+  stopifnot(inherits(x, "clinss_result"), x$power_achieved >= x$power_target,
+            is.character(report(x)), length(report(x)) == 1,
+            nrow(as.data.frame(x)) == 1)
+  invisible(capture.output(print(x), summary(x)))
+}
+stopifnot(grepl("pairs", report(all_survival[[7]])),
+          grepl("events are expected", report(r)))
+
+# ---------------------------------------------------------------------------
+# 44. Survival input validation
+# ---------------------------------------------------------------------------
+expect_error(hazard_rate(surv = 0.5))                          # no time
+expect_error(ss_logrank(0.2, 0.2, 1, 1))                       # equal hazards
+expect_error(ss_logrank(0.2, 0.3))                             # no accrual
+expect_error(ss_logrank(0.2, 0.3, 1, 1, sides = 3))            # bad sides
+expect_error(ss_cox(1.4, 0.5, 0.5, "noninferiority", 1.3))     # outside margin
+expect_error(ss_cox(0.7, 0.5, 0.5, "superiority_margin", 1.2)) # margin side
+expect_error(ss_cox(1, 0.5, 0.5, "equivalence", 0.8))          # margin side
+expect_error(ss_logrank_lakatos(0.4, 0.4, 1, 2))               # no effect
+expect_error(ss_logrank_lakatos(0.2, 0.4, 1, 2, loss1 = 1))    # bad loss
+expect_error(ss_paired_survival(0.3, 0.5, 1.2, 1, 2))          # bad theta
+expect_error(ss_win_ratio(1))                                  # no effect
+expect_error(ss_win_ratio(c(1.5, 1.4), weights = 1))           # bad weights
+
+# ===========================================================================
+# Confidence intervals (v0.5.0)
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# 45. One mean and paired means: intervals agree with t.test(); published
+#     sizes 9 (Moore and McCabe 1999) and 8 (Ostle and Malone 1988)
+# ---------------------------------------------------------------------------
+x <- c(5.1, 4.2, 6.3, 5.8, 4.9, 7.0, 5.5)
+stopifnot(near(ci_one_mean(7, sd(x), mean(x))[2:3], t.test(x)$conf.int, tol),
+          near(ci_one_mean(7, sd(x), mean(x), interval = "lower")[["lower"]],
+               t.test(x, alternative = "greater")$conf.int[1], tol),
+          ss_ci_one_mean(width = 4, sd = 3, known_sd = TRUE)$n_total == 9,
+          ss_ci_one_mean(width = 10, sd = 7, known_sd = TRUE)$n_total == 8)
+stopifnot(ss_ci_paired_means(6, 9.6)$n_total == ss_ci_one_mean(6, 9.6)$n_total)
+
+# ---------------------------------------------------------------------------
+# 46. Two means: intervals agree with t.test(); Zar (1984) half-width 0.88;
+#     Ostle and Malone (1988) 7 and 6 participants
+# ---------------------------------------------------------------------------
+y <- c(3.9, 5.0, 4.4, 6.1, 3.2)
+for (eq in c(TRUE, FALSE)) {
+  stopifnot(near(ci_two_means(7, 5, sd(x), sd(y), mean(x) - mean(y),
+                              equal_var = eq)[2:3],
+                 t.test(x, y, var.equal = eq)$conf.int, tol))
+}
+stopifnot(near(ci_two_means(6, 7, 0.7206)[["upper"]], 0.88, 0.005))
+ostle <- function(n1) ci_two_means(n1, 6, 6.2185, 16.06767, equal_var = FALSE,
+                                   conf_level = 0.9)[["upper"]]
+stopifnot(ostle(7) <= 13.433, ostle(6) > 13.433)
+
+# ---------------------------------------------------------------------------
+# 47. Stratified designs: Yamane (1967), 432 for a mean and 1200 for a
+#     proportion; stratum sizes are rounded up here
+# ---------------------------------------------------------------------------
+r <- ss_ci_stratified_mean(6, c(600, 300, 100), c(20, 30, 50),
+                           conf_level = 0.9973)
+stopifnot(r$n_total >= 432, r$n_total <= 434)
+r <- ss_ci_stratified_proportion(0.06, c(2000, 3000, 5000),
+                                 c(0.10, 0.15, 0.20), conf_level = 0.9973)
+stopifnot(r$n_total == 1200, all(r$tables$strata$n == c(240, 360, 600)))
+# one very large stratum gives the simple z interval
+stopifnot(near(ci_stratified_mean(50, 1e9, 10), ci_one_mean(50, 10,
+                                                            known_sd = TRUE),
+               1e-6))
+# optimal allocation never needs more than the others
+sizes <- vapply(c("optimal", "proportional", "equal"), function(a) {
+  ss_ci_stratified_mean(2, c(14000, 18000, 6000, 10000), c(10, 15, 20, 30),
+                        allocation = a)$n_total
+}, 0L)
+stopifnot(sizes[1] <= sizes[2], sizes[1] <= sizes[3])
+
+# ---------------------------------------------------------------------------
+# 48. One proportion: intervals agree with binom.test() and prop.test();
+#     published sizes 25 (Fleiss et al. 2003), 29 (Newcombe 1998), 299
+#     (Lachin 2000, no event)
+# ---------------------------------------------------------------------------
+stopifnot(near(ci_one_proportion(40, 0.3)[2:3], binom.test(12, 40)$conf.int,
+               tol),
+          near(ci_one_proportion(40, 0.3, method = "wilson")[2:3],
+               prop.test(12, 40, correct = FALSE)$conf.int, tol),
+          near(ci_one_proportion(40, 0.3, method = "wilson_cc")[2:3],
+               prop.test(12, 40)$conf.int, tol))
+stopifnot(ss_ci_one_proportion(0.15104, 0.92, interval = "lower")$n_total == 25,
+          ss_ci_one_proportion(0.1945, 1 / 29,
+                               method = "wilson_cc")$n_total == 29,
+          ss_ci_one_proportion(0.01, 0, interval = "upper")$n_total == 299)
+
+# ---------------------------------------------------------------------------
+# 49. Difference between two proportions: Newcombe (1998), 9/10 vs 3/10;
+#     Gart and Nam (1990), 7/25 vs 2/25; Wald intervals from prop.test()
+# ---------------------------------------------------------------------------
+lim <- function(m) ci_two_proportions(10, 10, 0.9, 0.3, method = m)[2:3]
+stopifnot(near(lim("newcombe"), c(0.1705, 0.8090), 1e-4),
+          near(lim("newcombe_cc"), c(0.1013, 0.8387), 1e-4),
+          near(lim("mn"), c(0.1700, 0.8406), 1e-4))
+w <- ci_two_proportions(25, 25, 7 / 25, 2 / 25, method = "gn")
+stopifnot(near(w[["upper"]] - w[["lower"]], 0.4281, 1e-4))
+for (cc in c(TRUE, FALSE)) {
+  stopifnot(near(ci_two_proportions(80, 60, 0.6, 0.4,
+                                    method = if (cc) "wald_cc" else
+                                      "wald")[2:3],
+                 prop.test(c(48, 24), c(80, 60), correct = cc)$conf.int, tol))
+}
+# score limits solve the test equation
+u <- ci_two_proportions(80, 60, 0.6, 0.4, method = "fm")[["upper"]]
+pt <- clinss:::fm_restricted_mle(0.6, 0.4, 80, 60, u)
+stopifnot(near((u - 0.2) / sqrt(sum(pt * (1 - pt) / c(80, 60))),
+               qnorm(0.975), 1e-6))
+
+# ---------------------------------------------------------------------------
+# 50. Ratio of two proportions: Gart and Nam (1988), 6/10 vs 6/20; Katz et
+#     al. (1978), lower limit 0.97
+# ---------------------------------------------------------------------------
+lim <- function(m) ci_ratio_proportions(10, 20, 0.6, 0.3, method = m)[2:3]
+stopifnot(near(lim("log_half"), c(0.88, 4.31), 0.006),
+          near(lim("fm"), c(0.84, 4.59), 0.006),
+          near(lim("gn"), c(0.82, 4.95), 0.006))
+stopifnot(near(ci_ratio_proportions(225, 111, 1.596078 * 0.153153, 0.153153,
+                                    conf_level = 0.975,
+                                    interval = "lower")[["lower"]], 0.97,
+               0.005))
+
+# ---------------------------------------------------------------------------
+# 51. Paired proportions: published widths for Newcombe (0.273), Wald
+#     (0.2716), Wald with correction (0.3116), Agresti-Min (0.22) and
+#     Bonett-Price (0.163)
+# ---------------------------------------------------------------------------
+paired_width <- function(p11, p10, p01, n, m) {
+  p1 <- p11 + p10
+  p2 <- p11 + p01
+  corr <- (p11 - p1 * p2) / sqrt(p1 * (1 - p1) * p2 * (1 - p2))
+  z <- ci_paired_proportions(n, p1, p2, corr, method = m)
+  z[["upper"]] - z[["lower"]]
+}
+stopifnot(near(paired_width(0.40, 0.24, 0.04, 50, "newcombe"), 0.273, 5e-4),
+          near(paired_width(0.40, 0.24, 0.04, 50, "wald"), 0.2716, 5e-5),
+          near(paired_width(0.36, 0.24, 0.04, 50, "wald_cc"), 0.3116, 5e-5),
+          near(paired_width(0.40, 8 / 86, 16 / 86, 86, "agresti_min"), 0.22,
+               0.005),
+          near(paired_width(0.40, 0.25, 0.11, 200, "bonett_price"), 0.163,
+               0.001))
+
+# ---------------------------------------------------------------------------
+# 52. Vaccine efficacy: O'Neill (1988), and the formulas of the World Health
+#     Organization calculator (2021) over a grid
+# ---------------------------------------------------------------------------
+stopifnot(ss_ci_ve_cohort(0.24, 0.8, 0.005)$n[[1]] == 14224,
+          abs(ss_ci_ve_case_control(0.24, 0.8, 0.2, ratio = 4)$n[[1]] - 280)
+          <= 1)
+for (ve in c(0.5, 0.7, 0.9)) for (width in c(0.1, 0.2)) {
+  d <- log((width + sqrt(width^2 + 4 * (1 - ve)^2)) / (2 * (1 - ve)))
+  for (p in c(0.02, 0.10, 0.30)) {
+    who <- (qnorm(0.975) / d)^2 * ((1 + 1 / (1 - ve)) / p - 2)
+    stopifnot(ss_ci_ve_cohort(width, ve, p)$n[[1]] == ceiling(who))
+    a <- p * (1 - ve) / (1 - p * ve)
+    for (controls in 1:4) {
+      who <- (qnorm(0.975) / d)^2 *
+        (1 / (a * (1 - a)) + 1 / (controls * p * (1 - p)))
+      stopifnot(ss_ci_ve_case_control(width, ve, p,
+                                      ratio = controls)$n[[1]] ==
+                  ceiling(who))
+    }
+  }
+}
+# efficacy limits mirror the ratio limits; score limit solves its equation
+r1 <- ci_ratio_proportions(500, 500, 0.03, 0.1, method = "mn")
+v1 <- ci_ve_cohort(500, 500, 0.7, 0.1, method = "mn")
+stopifnot(near(v1[["lower"]], 1 - r1[["upper"]], 1e-8))
+or <- 1 - ci_ve_case_control(100, 200, 0.7, 0.4, method = "fm")[["lower"]]
+p1 <- 0.4 * 0.3 / (1 - 0.4 * 0.7)
+pt <- clinss:::restricted_odds(p1, 0.4, 100, 200, or)
+stopifnot(near(pt[1] * (1 - pt[2]) / (pt[2] * (1 - pt[1])), or, 1e-8),
+          near(100 * pt[1] + 200 * pt[2], 100 * p1 + 80, 1e-8),
+          near((pt[1] - p1) * 100 * sqrt(1 / (100 * pt[1] * (1 - pt[1])) +
+                                           1 / (200 * pt[2] * (1 - pt[2]))),
+               qnorm(0.975), 1e-6))
+
+# ---------------------------------------------------------------------------
+# 53. ROC curve and hazard rate: standard error of Hanley and McNeil written
+#     out; Nelson (1982), 10 events
+# ---------------------------------------------------------------------------
+A <- 0.8
+se <- sqrt((A * (1 - A) + 59 * (A / (2 - A) - A^2) +
+              39 * (2 * A^2 / (1 + A) - A^2)) / (60 * 40))
+stopifnot(near(ci_auc(60, 40, A)[["lower"]], A - qnorm(0.975) * se, tol))
+r <- ss_ci_hazard(0.000069, 0.000164, conf_level = 0.9, interval = "upper")
+stopifnot(r$events == 10,
+          near(ci_hazard(20, 0.5)[["upper"]], 0.5 * qchisq(0.975, 40) / 40,
+               tol),
+          ss_ci_hazard(0.4, 1, p_event = 0.8)$n_total == 120)
+
+# ---------------------------------------------------------------------------
+# 54. Confidence interval results: target reached, smallest n, all methods,
+#     all interval types, print, report and data frame
+# ---------------------------------------------------------------------------
+all_ci <- c(
+  lapply(c("exact", "wilson", "wilson_cc", "wald", "wald_cc"), function(m)
+    ss_ci_one_proportion(0.1, 0.2, method = m)),
+  lapply(c("newcombe", "newcombe_cc", "mn", "fm", "gn", "wald", "wald_cc"),
+         function(m) ss_ci_two_proportions(0.2, 0.6, 0.4, method = m,
+                                           ratio = 2)),
+  lapply(c("log", "log_half", "mn", "fm", "gn"), function(m)
+    ss_ci_ratio_proportions(0.5, 0.6, 0.4, method = m)),
+  lapply(c("log", "log_half", "mn", "fm", "gn"), function(m)
+    ss_ci_ve_cohort(0.2, 0.7, 0.1, method = m)),
+  lapply(c("log", "log_half", "mn", "fm"), function(m)
+    ss_ci_ve_case_control(0.2, 0.7, 0.4, method = m)),
+  lapply(c("newcombe", "agresti_min", "bonett_price", "wald", "wald_cc"),
+         function(m) ss_ci_paired_proportions(0.2, 0.6, 0.5, 0.3,
+                                              method = m)),
+  lapply(c("lower", "upper"), function(i) ss_ci_auc(0.05, 0.8, interval = i)),
+  list(ss_ci_one_mean(10, 28, dropout = 0.1), ss_ci_two_means(10, 20),
+       ss_ci_paired_means(10, 28, interval = "lower"),
+       ss_ci_stratified_mean(4, c(500, 900), c(10, 12)),
+       ss_ci_stratified_proportion(0.1, c(500, 900), c(0.2, 0.3)),
+       ss_ci_hazard(0.4, 1)))
+for (x in all_ci) {
+  stopifnot(inherits(x, "clinss_result"),
+            x$width_achieved <= x$width_target * (1 + 1e-9),
+            x$width_achieved > 0.8 * x$width_target,
+            length(report(x)) == 1, nrow(as.data.frame(x)) == 1)
+  invisible(capture.output(print(x), summary(x)))
+}
+stopifnot(grepl("two-sided 95% confidence interval", report(all_ci[[1]])))
+w <- function(n) diff(ci_two_proportions(n, 2 * n, 0.6, 0.4)[2:3])
+n1 <- all_ci[[6]]$n[[1]]
+stopifnot(w(n1) <= 0.2, w(n1 - 1) > 0.2)
+
+# ---------------------------------------------------------------------------
+# 55. Confidence interval input validation
+# ---------------------------------------------------------------------------
+expect_error(ss_ci_one_mean(width = 0, sd = 1))                # zero width
+expect_error(ss_ci_one_mean(width = 1, sd = 1, conf_level = 95))
+expect_error(ss_ci_one_proportion(0.1, 0, method = "wald"))    # p = 0
+expect_error(ss_ci_one_proportion(0.1, 1.2))                   # bad p
+expect_error(ss_ci_paired_proportions(0.1, 0.7, 0.41, 0.62))   # impossible
+expect_error(ss_ci_stratified_mean(1, c(100, 200), 5))         # lengths
+expect_error(ci_stratified_mean(c(150, 10), c(100, 200), c(5, 5)))
+expect_error(ss_ci_ve_cohort(0.1, 1, 0.1))                     # efficacy 1
+expect_error(ss_ci_hazard(0.1, 1, p_event = 0))                # no event
+
+# ===========================================================================
+# Report wording and closed forms (v0.6.0)
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# 56. Means and proportions: every hypothesis and test gives a report, and
+#     one-sample z designs match the closed form for all four hypotheses
+# ---------------------------------------------------------------------------
+designs <- list(superiority = c(5, 0), noninferiority = c(1, 3),
+                superiority_margin = c(6, 3), equivalence = c(0, 3))
+for (h in names(designs)) {
+  effect <- designs[[h]][1]
+  margin <- if (h == "superiority") NULL else designs[[h]][2]
+  for (test in c("t", "z")) {
+    two <- ss_two_means(effect, 10, hypothesis = h, margin = margin,
+                        test = test)
+    one <- ss_one_mean(effect, 10, hypothesis = h, margin = margin,
+                       test = test)
+    paired <- ss_paired_means(effect, 10, hypothesis = h, margin = margin,
+                              test = test)
+    stopifnot(grepl("difference in means", report(two)),
+              grepl("reference mean", report(one)),
+              grepl("pairs", report(paired)), one$n_total == paired$n_total)
+  }
+  distance <- switch(h, superiority = 5, noninferiority = 4, 3)
+  beta <- if (h == "equivalence") 0.05 else 0.1
+  a <- 0.025   # one-sided level, or half of the two-sided default of 0.05
+  stopifnot(one$n_total ==
+              ceiling((qnorm(1 - a) + qnorm(1 - beta))^2 * 100 / distance^2))
+
+  p <- switch(h, superiority = 0.6, superiority_margin = 0.7, 0.45)
+  margin <- if (h == "superiority") NULL else 0.1
+  two <- ss_two_proportions(p, 0.45, hypothesis = h, margin = margin)
+  stopifnot(grepl("control group", report(two)))
+  for (test in c("exact", "z")) {
+    one <- ss_one_proportion(p, 0.45, hypothesis = h, margin = margin,
+                             test = test)
+    stopifnot(one$power_achieved >= 0.9, grepl("reference", report(one)))
+  }
+}
+
+# default significance level: 0.05 for superiority, 0.025 otherwise
+stopifnot(
+  ss_two_means(5, 10)$alpha == 0.05, ss_one_mean(5, 10)$alpha == 0.05,
+  ss_paired_means(5, 10)$alpha == 0.05,
+  ss_two_proportions(0.6, 0.4)$alpha == 0.05,
+  ss_one_proportion(0.6, 0.4)$alpha == 0.05, one$alpha == 0.025,
+  two$alpha == 0.025, paired$alpha == 0.025,
+  power_two_means(86, effect = 5, sd = 10) ==
+    power_two_means(86, effect = 5, sd = 10, alpha = 0.05),
+  power_two_proportions(130, p1 = 0.6, p2 = 0.4) ==
+    power_two_proportions(130, p1 = 0.6, p2 = 0.4, alpha = 0.05),
+  power_one_proportion(56, 0.35, 0.2) ==
+    power_one_proportion(56, 0.35, 0.2, alpha = 0.05))
+
+# ---------------------------------------------------------------------------
+# 57. One proportion with a margin, exact test: rejection region found by
+#     direct search over all outcomes
+# ---------------------------------------------------------------------------
+exact_power <- function(n, p, limit, alpha = 0.025) {
+  tail <- pbinom(0:n - 1, n, limit, lower.tail = FALSE)
+  sum(dbinom(0:n, n, p)[tail <= alpha])
+}
+stopifnot(near(power_one_proportion(120, 0.45, 0.45,
+                                    hypothesis = "noninferiority",
+                                    margin = 0.1),
+               exact_power(120, 0.45, 0.35), 1e-10),
+          near(power_one_proportion(120, 0.7, 0.45,
+                                    hypothesis = "superiority_margin",
+                                    margin = 0.1),
+               exact_power(120, 0.7, 0.55), 1e-10))
+low <- pbinom(0:300, 300, 0.55)
+high <- pbinom(0:300 - 1, 300, 0.35, lower.tail = FALSE)
+stopifnot(near(power_one_proportion(300, 0.45, 0.45,
+                                    hypothesis = "equivalence",
+                                    margin = 0.1),
+               sum(dbinom(0:300, 300, 0.45)[low <= 0.025 & high <= 0.025]),
+               1e-10))
+
+cat("All clinss tests passed.\n")

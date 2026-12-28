@@ -8,7 +8,7 @@ ss_two_proportions(
   p1,
   p2,
   power = 0.9,
-  alpha = 0.025,
+  alpha = if (hypothesis == "superiority") 0.05 else 0.025,
   ratio = 1,
   hypothesis = c("superiority", "noninferiority", "superiority_margin", "equivalence"),
   margin = NULL,
@@ -24,7 +24,7 @@ ss_two_proportions(
 \item{power}{Target power (e.g., 0.80 or 0.90).}
 
 \item{alpha}{Significance level. One-sided for margin-based hypotheses
-(e.g., 0.025); two-sided for superiority (e.g., 0.05).}
+(default 0.025); two-sided for superiority (default 0.05).}
 
 \item{ratio}{Allocation ratio \eqn{r = n_2 / n_1}.}
 

@@ -1,3 +1,77 @@
+# clinss 0.6.0
+
+* The interface is now stable. `?clinss_api` says what is guaranteed not to
+  change and how a function or argument would be removed. `tests/api.R`
+  compares the functions, arguments, default values and result components
+  with a saved list at every `R CMD check`.
+* New vignette, `vignette("clinss")`: conventions, choice of a procedure, and
+  examples for every module.
+* Validation dossier in `inst/validation/`: scope, risk assessment,
+  requirements, traceability of every exported function, results, known
+  limits, and instructions to repeat the validation. `run-validation.R`
+  recalculates 66 comparisons with reference values.
+* New simulation script for means, proportions and multi-arm designs.
+* `report()` uses the right words for one mean (reference mean) and paired
+  means (pairs), instead of the wording for two groups. For multi-arm designs
+  with interim analyses, it says that these change the power slightly.
+* New help page for the package, `?clinss`.
+* Changed default: `alpha` is now 0.05 instead of 0.025 for superiority tests
+  of means and proportions (`ss_two_means()`, `ss_one_mean()`,
+  `ss_paired_means()`, `ss_two_proportions()`, `ss_one_proportion()` and the
+  matching `power_*()` functions), as in the survival functions. It stays
+  0.025 for hypotheses with a margin. Calls that do not give `alpha` return
+  smaller sample sizes than before: 86 instead of 101 per group for
+  `ss_two_means(5, 10)`. With `sides = 1`, write `alpha = 0.025` to keep the
+  earlier result.
+* The calculations are unchanged: the same arguments give the same result.
+
+# clinss 0.5.0
+
+* Sample size based on the width of a confidence interval. Each `ss_ci_*()`
+  function finds the smallest sample size whose expected interval is no wider
+  than `width`; the matching `ci_*()` function returns the expected interval
+  for given sample sizes:
+  - Means: `ss_ci_one_mean()`, `ss_ci_paired_means()`, `ss_ci_two_means()`
+    (pooled or Welch), `ss_ci_stratified_mean()`.
+  - Proportions: `ss_ci_one_proportion()` (5 methods),
+    `ss_ci_stratified_proportion()`, `ss_ci_two_proportions()` (7 methods),
+    `ss_ci_ratio_proportions()` (5 methods), `ss_ci_paired_proportions()`
+    (5 methods).
+  - Vaccine efficacy: `ss_ci_ve_cohort()` and `ss_ci_ve_case_control()`. The
+    default method gives the same sizes as the World Health Organization
+    calculator (2021).
+  - Diagnostic and survival: `ss_ci_auc()` and `ss_ci_hazard()`.
+* `width` is always the full width (upper minus lower limit) for two-sided
+  intervals, and the distance from the estimate to the limit for one-sided
+  limits.
+* `clinss_result` objects from these functions carry `conf_level`, `interval`,
+  `width_target`, `width_achieved` and `ci` instead of the power fields.
+
+# clinss 0.4.0
+
+* Survival endpoints. Each `ss_*()` function has a matching `power_*()`
+  function and reports the expected number of events:
+  - `ss_one_hazard()`: one exponential hazard rate against a reference value.
+  - `ss_logrank()`: logrank test under proportional hazards, with the
+    Schoenfeld, Freedman or Rubinstein formula, from accrual and follow-up
+    times or from event probabilities.
+  - `ss_logrank_lachin()`: Lachin and Foulkes method, with non-uniform accrual
+    and loss to follow-up in each group.
+  - `ss_logrank_lakatos()`: Lakatos method for non-proportional hazards, with
+    loss, drop-in, non-compliance and non-uniform accrual.
+  - `ss_cox()`: superiority, non-inferiority, superiority by a margin and
+    equivalence on the hazard ratio scale.
+  - `ss_logrank_ni()`: non-inferiority logrank test.
+  - `ss_paired_survival()`: paired logrank and paired Kaplan-Meier tests.
+  - `ss_win_ratio()`: win ratio for a composite endpoint, with or without
+    strata.
+* Helpers: `hazard_rate()`, `event_probability()` and
+  `frailty_correlation()`.
+* `report()` now says "pairs" instead of "participants" when the enrolled size
+  of a paired design is inflated for dropout.
+* Roadmap revised: 0.5 confidence intervals; 0.6 vignette, stable API and
+  validation dossier; 1.0 CRAN submission.
+
 # clinss 0.3.0
 
 * Multi-arm multi-stage (MAMS) designs, continuous endpoint (Wu, Li and Zhu

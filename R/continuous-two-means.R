@@ -43,6 +43,7 @@ REF_TWO_MEANS <- paste(
 #' @param effect True difference in means, \eqn{\mu_1 - \mu_2}.
 #' @param sd Common standard deviation of the endpoint.
 #' @param alpha Significance level (one-sided for margin-based hypotheses).
+#'   Default: 0.05 for superiority, 0.025 for the other hypotheses.
 #' @param hypothesis One of \code{"superiority"}, \code{"noninferiority"},
 #'   \code{"superiority_margin"}, or \code{"equivalence"}.
 #' @param margin Positive margin, required for all hypotheses except
@@ -73,7 +74,7 @@ REF_TWO_MEANS <- paste(
 #'
 #' @export
 power_two_means <- function(n1, n2 = n1, effect, sd,
-                            alpha = 0.025,
+                            alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                             hypothesis = c("superiority", "noninferiority",
                                            "superiority_margin", "equivalence"),
                             margin = NULL,
@@ -156,7 +157,8 @@ power_two_means <- function(n1, n2 = n1, effect, sd,
 #' @param power Target power (e.g., 0.80 or 0.90).
 #' @param alpha Significance level. For one-sided hypotheses (all
 #'   margin-based types) this is the one-sided alpha; for two-sided
-#'   superiority it is the two-sided alpha.
+#'   superiority it is the two-sided alpha. Default: 0.05 for superiority,
+#'   0.025 for the other hypotheses.
 #' @param ratio Allocation ratio \eqn{r = n_2 / n_1}. Default 1 gives
 #'   equal allocation.
 #' @param hypothesis One of \code{"superiority"} (test of no difference),
@@ -217,7 +219,7 @@ power_two_means <- function(n1, n2 = n1, effect, sd,
 #' @export
 ss_two_means <- function(effect, sd,
                          power = 0.90,
-                         alpha = 0.025,
+                         alpha = if (hypothesis == "superiority") 0.05 else 0.025,
                          ratio = 1,
                          hypothesis = c("superiority", "noninferiority",
                                         "superiority_margin", "equivalence"),
