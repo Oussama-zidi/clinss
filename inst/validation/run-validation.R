@@ -209,19 +209,30 @@ compare("power_logrank_lakatos", "Lakatos (1988), 139 participants", 0.90,
         power_logrank_lakatos(70, 69, 0.5, 1, accrual = 0, followup = 2,
                               loss1 = 0.03, loss2 = 0.03,
                               noncompliance = 0.04, dropin = 0.05), 0.005)
-compare("ss_cox", "Chow et al. (2008), equivalence, n per group (corrected)",
-        86, ss_cox(1, 0.8, 0.8, "equivalence", margin = exp(0.5),
-                   power = 0.8, alpha = 0.05)$n[1])
-compare("ss_cox", "Chow et al. (2008), margin, n per group (corrected)", 100,
-        ss_cox(1.35, 0.8, 0.8, "noninferiority", margin = 2, power = 0.8,
-               alpha = 0.05)$n[1], 1)
+compare("ss_cox", "Chow et al. (2008), equivalence, total", 171,
+        ss_cox(1, 0.8, 0.8, "equivalence", margin = exp(0.5), power = 0.8,
+               alpha = 0.05)$n_total, 1)
+compare("ss_cox", "Chow et al. (2008), superiority by a margin, total", 200,
+        ss_cox(exp(0.3), 0.8, 0.8, "noninferiority", margin = 2, power = 0.8,
+               alpha = 0.05)$n_total)
 compare("power_cox", "Schoenfeld logrank power, no margin",
         power_logrank(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6),
         power_cox(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6), 1e-10)
 r <- ss_logrank_ni(margin = 1.3, hazard2 = 0.0446, accrual = 3.8,
                    followup = 5, alpha = 0.05)
-compare("ss_logrank_ni", "Jung et al. (2005), events and participants",
-        c(499, 1891), c(round(sum(r$events)), r$n_total), 1)
+# Jung (2013), formula 11.3, equal groups and equal hazards, integrated
+# numerically: l hazard, a accrual, b follow-up, m margin
+l <- 0.0446; a <- 3.8; b <- 5; m <- 1.3
+seen <- function(t) pmin(1, (a + b - t) / a) * l * exp(-l * t)
+total_time <- function(f) integrate(f, 0, a + b, rel.tol = 1e-10)$value
+s0 <- total_time(function(t) m * seen(t) / (1 + m)^2)
+s1 <- total_time(function(t) seen(t) / 4)
+w <- total_time(function(t) (m - 1) * seen(t) / (2 * (1 + m)))
+n <- (sqrt(s0) * qnorm(0.95) + sqrt(s1) * qnorm(0.90))^2 / w^2
+compare("ss_logrank_ni",
+        "Jung (2013), formula 11.3 integrated, events and participants",
+        round(c(n * total_time(seen), ceiling(n))),
+        c(round(sum(r$events)), r$n_total), 1)
 compare("ss_paired_survival", "Jung (2008), pairs without and with loss",
         c(106, 121),
         c(ss_paired_survival(0.3, 0.5, 0.9, 3, 2)$n_total,
@@ -232,8 +243,8 @@ compare("ss_paired_survival", "Su et al. (2014), Kaplan-Meier test, pairs",
                                test = "km", power = 0.8)$n_total)
 compare("frailty_correlation", "Independence when theta is 1", 0,
         frailty_correlation(0.9999), 0.001)
-compare("power_win_ratio", "Yu and Ganju (2022), 250 per group", 0.838,
-        power_win_ratio(250, win_ratio = 1.43, p_tie = 0.16), 0.0005)
+compare("power_win_ratio", "O'Donnell (2023), WRestimates, 500 per group",
+        0.789, power_win_ratio(500, win_ratio = 1.25, p_tie = 0.1), 0.0005)
 
 # Confidence intervals: means --------------------------------------------------
 x <- c(5.1, 4.2, 6.3, 5.8, 4.9, 7.0, 5.5)
@@ -249,9 +260,11 @@ compare("ci_two_means", "stats::t.test, equal and unequal variances",
           ci_two_means(7, 5, sd(x), sd(y), mean(x) - mean(y),
                        equal_var = FALSE)[2:3]), 1e-8)
 compare("ss_ci_one_mean",
-        "Moore and McCabe (1999); Ostle and Malone (1988)", c(9, 8),
+        "Moore and McCabe (1999), two sizes; Illowsky and Dean (2023)",
+        c(9, 4, 217),
         c(ss_ci_one_mean(4, 3, known_sd = TRUE)$n_total,
-          ss_ci_one_mean(10, 7, known_sd = TRUE)$n_total))
+          ss_ci_one_mean(6, 3, known_sd = TRUE)$n_total,
+          ss_ci_one_mean(4, 15, known_sd = TRUE)$n_total))
 compare("ci_two_means", "Zar (1984), half-width", 0.88,
         ci_two_means(6, 7, 0.7206)[["upper"]], 0.005)
 compare("ss_ci_stratified_mean", "Yamane (1967), total", 432,
@@ -267,12 +280,14 @@ compare("ci_one_proportion", "stats::binom.test and stats::prop.test",
           ci_one_proportion(40, 0.3, method = "wilson")[2:3],
           ci_one_proportion(40, 0.3, method = "wilson_cc")[2:3]), 1e-6)
 compare("ss_ci_one_proportion",
-        "Fleiss et al. (2003); Newcombe (1998); Lachin (2000)",
-        c(25, 29, 299),
-        c(ss_ci_one_proportion(0.15104, 0.92, interval = "lower")$n_total,
+        "NIST handbook, 4 of 20; Newcombe (1998); Lachin (2000)",
+        c(20, 29, 299),
+        c(ss_ci_one_proportion(0.2 - 0.0713, 0.2, interval = "lower",
+                               conf_level = 0.95)$n_total,
           ss_ci_one_proportion(0.1945, 1 / 29, method = "wilson_cc")$n_total,
           ss_ci_one_proportion(0.01, 0, interval = "upper")$n_total))
-compare("ss_ci_stratified_proportion", "Yamane (1967), total", 1200,
+compare("ss_ci_stratified_proportion", "Yamane (1967), formula of p. 155, total",
+        ceiling(10000 * 1362.5 / (100^2 + 1362.5)),
         ss_ci_stratified_proportion(0.06, c(2000, 3000, 5000),
                                     c(0.10, 0.15, 0.20),
                                     conf_level = 0.9973)$n_total)
@@ -284,14 +299,14 @@ compare("ci_two_proportions", "Newcombe (1998), with correction",
 compare("ci_two_proportions", "Newcombe (1998), Miettinen-Nurminen",
         c(0.1700, 0.8406), limits("mn"), 1e-4)
 compare("ci_two_proportions", "Gart and Nam (1990), width, 7/25 vs 2/25",
-        0.4281, diff(ci_two_proportions(25, 25, 0.28, 0.08,
-                                        method = "gn")[2:3]), 1e-4)
+        0.428, diff(ci_two_proportions(25, 25, 0.28, 0.08,
+                                        method = "gn")[2:3]), 5e-4)
 compare("ci_two_proportions", "stats::prop.test, Wald, with correction",
         prop.test(c(48, 24), c(80, 60))$conf.int,
         ci_two_proportions(80, 60, 0.6, 0.4, method = "wald_cc")[2:3], 1e-8)
 limits <- function(m) ci_ratio_proportions(10, 20, 0.6, 0.3, method = m)[2:3]
 compare("ci_ratio_proportions", "Gart and Nam (1988), logarithm + 1/2",
-        c(0.88, 4.31), limits("log_half"), 0.006)
+        c(0.88, 4.32), limits("log_half"), 0.006)
 compare("ci_ratio_proportions", "Gart and Nam (1988), score",
         c(0.84, 4.59), limits("fm"), 0.006)
 compare("ci_ratio_proportions", "Gart and Nam (1988), score with skewness",
@@ -348,6 +363,42 @@ compare("ss_ci_hazard", "Nelson (1982), events", 10,
                      interval = "upper")$events)
 compare("ci_hazard", "Chi-square limits written out",
         0.5 * qchisq(c(0.025, 0.975), 40) / 40, ci_hazard(20, 0.5)[2:3], 1e-8)
+
+# Values read in the original publications (v0.6.1) ----------------------------
+compare("ss_win_ratio", "O'Donnell (2023), WRestimates, total", 1376,
+        ss_win_ratio(1.25, p_tie = 0.1)$n_total)
+compare("ci_two_means", "Moore and McCabe (1999), unequal variances",
+        c(1.2, 18.7),
+        ci_two_means(21, 23, 11.01, 17.15, 51.48 - 41.52,
+                     equal_var = FALSE)[2:3], 0.05)
+compare("ci_one_proportion", "NIST handbook, 4 of 20, exact, 90%",
+        c(0.071354, 0.401029),
+        ci_one_proportion(20, 4 / 20, conf_level = 0.9)[2:3], 2e-6)
+compare("ss_logrank",
+        "Wu (2018, p. 77), 30% in control, same three formulas",
+        c(626, 656, 698),
+        vapply(c("freedman", "rubinstein", "schoenfeld"), function(m) {
+          ss_logrank(hazard_rate(surv = 0.6, time = 3),
+                     hazard_rate(surv = 0.5, time = 3), accrual = 5,
+                     followup = 3, sides = 1, ratio = 3 / 7,
+                     method = m)$n_total
+        }, 0), 1)
+compare("ss_logrank", "Lachin (2000, p. 413), hazards 0.18 and 0.15 vs 0.3",
+        c(222, 128),
+        vapply(c(0.18, 0.15), function(h) {
+          ss_logrank(h, 0.3, accrual = 4, followup = 2, sides = 1)$n_total
+        }, 0))
+# Jung (2008), Table I: logrank test, all sizes
+jung <- expand.grid(theta = c(0.3, 0.6, 0.9), followup = c(0, 2),
+                    power = c(0.8, 0.9), hazard1 = c(0.35, 0.3))
+compare("ss_paired_survival", "Jung (2008), Table I, 24 designs",
+        c(78, 161, 259, 45, 95, 151, 105, 215, 347, 60, 127, 203,
+          48, 87, 136, 28, 51, 79, 65, 117, 183, 38, 69, 106),
+        mapply(function(h, theta, b, power) {
+          ss_paired_survival(h, 0.5, theta, 3, b, power = power)$n_total
+        }, jung$hazard1, jung$theta, jung$followup, jung$power), 1)
+compare("ss_ci_ve_case_control", "O'Neill (1988, p. 1286), 1 control per case",
+        336, ss_ci_ve_case_control(0.24, 0.8, 0.2)$n[1])
 
 # Results file ---------------------------------------------------------------
 names(rows) <- c("No.", "Function", "Source of the expected value",

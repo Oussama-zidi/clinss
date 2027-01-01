@@ -671,39 +671,42 @@ b <- power_logrank_lakatos(100, hazard1 = c(0.4, 0.2), hazard2 = 0.4,
 stopifnot(near(a, b, 1e-8))
 
 # ---------------------------------------------------------------------------
-# 39. Cox model: Chow, Shao and Wang (2008, p. 179), corrected for the factor
-#     2 in the printed formula: about 100 per group for superiority by a
-#     margin and 86 per group for equivalence. Mirror designs agree.
+# 39. Cox model: Chow, Shao and Wang (2008, p. 179), about 200 in total for
+#     superiority by a margin and 171 (172 here, two equal groups) in total for equivalence (the book calls
+#     these totals sizes per group). Mirror designs agree.
 # ---------------------------------------------------------------------------
-r <- ss_cox(1.35, 0.8, 0.8, "noninferiority", margin = 2, power = 0.8,
+r <- ss_cox(exp(0.3), 0.8, 0.8, "noninferiority", margin = 2, power = 0.8,
             alpha = 0.05)
-m <- ss_cox(1 / 2, 0.8, 0.8, "superiority_margin", margin = 1 / 1.35,
+m <- ss_cox(1 / 2, 0.8, 0.8, "superiority_margin", margin = exp(-0.3),
             power = 0.8, alpha = 0.05)
 e <- ss_cox(1, 0.8, 0.8, "equivalence", margin = exp(0.5), power = 0.8,
             alpha = 0.05)
-stopifnot(abs(r$n[1] - 100) <= 1, r$n_total == m$n_total, all(e$n == 86))
+stopifnot(r$n_total == 200, r$n_total == m$n_total, all(e$n == 86))
 # superiority equals the Schoenfeld logrank formula
 stopifnot(near(power_cox(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6),
                power_logrank(100, hr = 0.7, p_event1 = 0.5, p_event2 = 0.6),
                tol))
 
 # ---------------------------------------------------------------------------
-# 40. Non-inferiority logrank: Jung et al. (2005), 499 events, 1891
-#     participants
+# 40. Non-inferiority logrank: 499 events and 1889 participants with
+#     formula 11.3 of Jung (2013), integrated numerically in
+#     inst/validation/run-validation.R
 # ---------------------------------------------------------------------------
 r <- ss_logrank_ni(margin = 1.3, hazard2 = 0.0446, accrual = 3.8,
                    followup = 5, alpha = 0.05)
-stopifnot(abs(r$n_total - 1891) <= 1, round(sum(r$events)) == 499)
+stopifnot(abs(r$n_total - 1889) <= 1, round(sum(r$events)) == 499)
 
 # ---------------------------------------------------------------------------
 # 41. Paired survival: Jung (2008) 106 and 121 pairs (107 and 122 when the
-#     power must reach 0.90); Su et al. (2014) 37 pairs
+#     power must reach 0.90); Su et al. (2014) 37 pairs; no follow-up after
+#     the last entry, Jung (2008) 78 pairs (79 here)
 # ---------------------------------------------------------------------------
 pairs <- function(...) ss_paired_survival(...)$n_total
 stopifnot(pairs(0.3, 0.5, 0.9, 3, 2) == 107,
           pairs(0.3, 0.5, 0.9, 3, 2, loss = 1 - exp(-0.1)) == 122,
           pairs(0.35, 0.5, 0.3, 3, 2, loss = 1 - exp(-0.1), test = "km",
-                power = 0.8) == 37)
+                power = 0.8) == 37,
+          pairs(0.35, 0.5, 0.3, 3, 0, power = 0.8) == 79)
 # theta close to 1 (independence): pairs behave like two separate groups
 paired <- power_paired_survival(200, 0.3, 0.4, 0.999, 3, 2)
 separate <- power_logrank(200, hr = 0.75,
@@ -713,10 +716,12 @@ stopifnot(near(paired, separate, 0.01),
           near(frailty_correlation(0.999), 0, 0.01))
 
 # ---------------------------------------------------------------------------
-# 42. Win ratio: Yu and Ganju (2022), power 0.838; stratified power against a
-#     direct calculation; one stratum equals no stratum
+# 42. Win ratio: 1376 participants and power 0.789 in the vignette of the
+#     WRestimates package (O'Donnell 2023); stratified power against a direct
+#     calculation; one stratum equals no stratum
 # ---------------------------------------------------------------------------
-stopifnot(near(power_win_ratio(250, win_ratio = 1.43, p_tie = 0.16), 0.838,
+stopifnot(ss_win_ratio(1.25, p_tie = 0.1)$n_total == 1376,
+          near(power_win_ratio(500, win_ratio = 1.25, p_tie = 0.1), 0.789,
                0.0005))
 wr <- (1.5 * 0.31 + 2.2 * 0.32) / (1.5 * 0.19 + 2.2 * 0.18)
 v <- 16 * (1.5^2 + 2.2^2) * 100 / (3.7 * 100)^2
@@ -778,19 +783,20 @@ expect_error(ss_win_ratio(c(1.5, 1.4), weights = 1))           # bad weights
 
 # ---------------------------------------------------------------------------
 # 45. One mean and paired means: intervals agree with t.test(); published
-#     sizes 9 (Moore and McCabe 1999) and 8 (Ostle and Malone 1988)
+#     sizes 9 and 4 (Moore and McCabe 1999) and 217 (Illowsky and Dean 2023)
 # ---------------------------------------------------------------------------
 x <- c(5.1, 4.2, 6.3, 5.8, 4.9, 7.0, 5.5)
 stopifnot(near(ci_one_mean(7, sd(x), mean(x))[2:3], t.test(x)$conf.int, tol),
           near(ci_one_mean(7, sd(x), mean(x), interval = "lower")[["lower"]],
                t.test(x, alternative = "greater")$conf.int[1], tol),
           ss_ci_one_mean(width = 4, sd = 3, known_sd = TRUE)$n_total == 9,
-          ss_ci_one_mean(width = 10, sd = 7, known_sd = TRUE)$n_total == 8)
+          ss_ci_one_mean(width = 6, sd = 3, known_sd = TRUE)$n_total == 4,
+          ss_ci_one_mean(width = 4, sd = 15, known_sd = TRUE)$n_total == 217)
 stopifnot(ss_ci_paired_means(6, 9.6)$n_total == ss_ci_one_mean(6, 9.6)$n_total)
 
 # ---------------------------------------------------------------------------
 # 46. Two means: intervals agree with t.test(); Zar (1984) half-width 0.88;
-#     Ostle and Malone (1988) 7 and 6 participants
+#     Moore and McCabe (1999, p. 544), unequal variances, 1.2 to 18.7
 # ---------------------------------------------------------------------------
 y <- c(3.9, 5.0, 4.4, 6.1, 3.2)
 for (eq in c(TRUE, FALSE)) {
@@ -799,13 +805,17 @@ for (eq in c(TRUE, FALSE)) {
                  t.test(x, y, var.equal = eq)$conf.int, tol))
 }
 stopifnot(near(ci_two_means(6, 7, 0.7206)[["upper"]], 0.88, 0.005))
-ostle <- function(n1) ci_two_means(n1, 6, 6.2185, 16.06767, equal_var = FALSE,
-                                   conf_level = 0.9)[["upper"]]
-stopifnot(ostle(7) <= 13.433, ostle(6) > 13.433)
+stopifnot(near(ci_two_means(21, 23, 11.01, 17.15, 51.48 - 41.52,
+                            equal_var = FALSE)[2:3], c(1.2, 18.7), 0.05))
+half <- function(n1) ci_two_means(n1, sd1 = 11.01, sd2 = 17.15,
+                                  equal_var = FALSE)[["upper"]]
+n1 <- ss_ci_two_means(2 * 8.72, 11.01, 17.15, equal_var = FALSE)$n[[1]]
+stopifnot(half(n1) <= 8.72, half(n1 - 1) > 8.72)
 
 # ---------------------------------------------------------------------------
-# 47. Stratified designs: Yamane (1967), 432 for a mean and 1200 for a
-#     proportion; stratum sizes are rounded up here
+# 47. Stratified designs: Yamane (1967), 432 for a mean; for a proportion the
+#     formula of p. 155 gives 1200 (the book prints 1220, a slip in the last
+#     division); stratum sizes are rounded up here
 # ---------------------------------------------------------------------------
 r <- ss_ci_stratified_mean(6, c(600, 300, 100), c(20, 30, 50),
                            conf_level = 0.9973)
@@ -826,8 +836,8 @@ stopifnot(sizes[1] <= sizes[2], sizes[1] <= sizes[3])
 
 # ---------------------------------------------------------------------------
 # 48. One proportion: intervals agree with binom.test() and prop.test();
-#     published sizes 25 (Fleiss et al. 2003), 29 (Newcombe 1998), 299
-#     (Lachin 2000, no event)
+#     NIST handbook, 4 of 20 at 90%, 0.071354 to 0.401029; published sizes
+#     29 (Newcombe 1998) and 299 (Lachin 2000, no event)
 # ---------------------------------------------------------------------------
 stopifnot(near(ci_one_proportion(40, 0.3)[2:3], binom.test(12, 40)$conf.int,
                tol),
@@ -835,7 +845,10 @@ stopifnot(near(ci_one_proportion(40, 0.3)[2:3], binom.test(12, 40)$conf.int,
                prop.test(12, 40, correct = FALSE)$conf.int, tol),
           near(ci_one_proportion(40, 0.3, method = "wilson_cc")[2:3],
                prop.test(12, 40)$conf.int, tol))
-stopifnot(ss_ci_one_proportion(0.15104, 0.92, interval = "lower")$n_total == 25,
+stopifnot(near(ci_one_proportion(20, 4 / 20, conf_level = 0.9)[2:3],
+               c(0.071354, 0.401029), 2e-6),
+          ss_ci_one_proportion(0.2 - 0.0713, 0.2, interval = "lower",
+                               conf_level = 0.95)$n_total == 20,
           ss_ci_one_proportion(0.1945, 1 / 29,
                                method = "wilson_cc")$n_total == 29,
           ss_ci_one_proportion(0.01, 0, interval = "upper")$n_total == 299)
@@ -849,7 +862,7 @@ stopifnot(near(lim("newcombe"), c(0.1705, 0.8090), 1e-4),
           near(lim("newcombe_cc"), c(0.1013, 0.8387), 1e-4),
           near(lim("mn"), c(0.1700, 0.8406), 1e-4))
 w <- ci_two_proportions(25, 25, 7 / 25, 2 / 25, method = "gn")
-stopifnot(near(w[["upper"]] - w[["lower"]], 0.4281, 1e-4))
+stopifnot(near(w[["upper"]] - w[["lower"]], 0.428, 5e-4))
 for (cc in c(TRUE, FALSE)) {
   stopifnot(near(ci_two_proportions(80, 60, 0.6, 0.4,
                                     method = if (cc) "wald_cc" else
@@ -867,7 +880,7 @@ stopifnot(near((u - 0.2) / sqrt(sum(pt * (1 - pt) / c(80, 60))),
 #     al. (1978), lower limit 0.97
 # ---------------------------------------------------------------------------
 lim <- function(m) ci_ratio_proportions(10, 20, 0.6, 0.3, method = m)[2:3]
-stopifnot(near(lim("log_half"), c(0.88, 4.31), 0.006),
+stopifnot(near(lim("log_half"), c(0.88, 4.32), 0.006),
           near(lim("fm"), c(0.84, 4.59), 0.006),
           near(lim("gn"), c(0.82, 4.95), 0.006))
 stopifnot(near(ci_ratio_proportions(225, 111, 1.596078 * 0.153153, 0.153153,

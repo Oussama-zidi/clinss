@@ -1,3 +1,26 @@
+# clinss 0.6.1
+
+* The published survival and confidence interval values used in the validation
+  were read again in the original books and papers. No sample size, power or
+  interval calculated by clinss has changed.
+* `ss_paired_survival()` and `power_paired_survival()` accept `followup = 0`
+  (no follow-up after the last entry), like the other survival functions.
+* Two explanations in the validation files were wrong and are corrected:
+    - Chow, Shao and Wang (2008, p. 179): there is no extra factor 2 in the
+      formula. The formula gives the total for both groups, but the example
+      calls it the size per group.
+    - Yamane (1967, p. 155): the book prints 1220, not 1210. Its own formula
+      gives 1199.1, so 1200, as in clinss.
+* Examples whose source could not be obtained are replaced by examples that can
+  be read: non-inferiority logrank test, win ratio, one mean with a known
+  standard deviation, two means with unequal variances, and exact interval for
+  one proportion.
+* New comparisons with complete published tables: Su, Li and Shyr (2014), 324
+  sizes; Jung (2008), 24 sizes; O'Neill (1988), 80 sizes. The few differences
+  are explained in
+  `inst/validation/validation-log.md`.
+* `DESCRIPTION` gives the address of the source code and of the issue tracker.
+
 # clinss 0.6.0
 
 * The interface is now stable. `?clinss_api` says what is guaranteed not to

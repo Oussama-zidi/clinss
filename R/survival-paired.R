@@ -170,7 +170,10 @@ check_paired <- function(hazard1, hazard2, theta, accrual, followup, loss,
   check_positive(hazard2, "hazard2")
   check_prob(theta, "theta")
   check_time(accrual, "accrual")
-  check_positive(followup, "followup")
+  check_time(followup, "followup")
+  if (accrual + followup <= 0) {
+    stop("`accrual` + `followup` must be positive.", call. = FALSE)
+  }
   check_loss(loss, "loss")
   check_prob(alpha, "alpha")
   check_sides(sides)

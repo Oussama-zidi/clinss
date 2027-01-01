@@ -1,6 +1,6 @@
 # clinss validation dossier
 
-Package version: 0.6.0
+Package version: 0.6.1
 
 This dossier gives the evidence that `clinss` calculates what it says it
 calculates. It is written for a statistician who must decide whether the
@@ -91,29 +91,29 @@ Each exported function is linked to its reference, to the numbered blocks of
 |---|---|---|---|---|
 | `hazard_rate`, `event_probability` | Exponential model | 34 | 21, 22 | through the designs below |
 | `ss_one_hazard`, `power_one_hazard` | Jung (2013) | 35 | 23 | yes |
-| `ss_logrank`, `power_logrank` | Schoenfeld (1981); Freedman (1982); Rubinstein et al. (1981) | 36, 43 | 24 to 27 | yes |
+| `ss_logrank`, `power_logrank` | Schoenfeld (1981); Freedman (1982); Rubinstein et al. (1981) | 36, 43 | 24 to 27, 70, 71 | yes |
 | `ss_logrank_lachin`, `power_logrank_lachin` | Lachin and Foulkes (1986) | 37 | 28 | yes |
 | `ss_logrank_lakatos`, `power_logrank_lakatos` | Lakatos (1988) | 38 | 29, 30 | yes |
 | `ss_cox`, `power_cox` | Schoenfeld (1983); Chow, Shao and Wang (2008) | 39 | 31 to 33 | no: same formula as the logrank test |
-| `ss_logrank_ni`, `power_logrank_ni` | Jung et al. (2005) | 40 | 34 | yes, with type I error |
-| `ss_paired_survival`, `power_paired_survival`, `frailty_correlation` | Jung (2008); Su, Li and Shyr (2014) | 41 | 35 to 37 | yes |
-| `ss_win_ratio`, `power_win_ratio` | Yu and Ganju (2022); Dong et al. (2018) | 42 | 38 | yes, without strata |
+| `ss_logrank_ni`, `power_logrank_ni` | Jung et al. (2005); Jung (2013) | 40 | 34 | yes, with type I error |
+| `ss_paired_survival`, `power_paired_survival`, `frailty_correlation` | Jung (2008); Su, Li and Shyr (2014) | 41 | 35 to 37, 72 | yes |
+| `ss_win_ratio`, `power_win_ratio` | Yu and Ganju (2022); Dong et al. (2018); O'Donnell (2023) | 42 | 38, 67 | yes, without strata |
 
 ### Confidence intervals
 
 | Functions | Method or source of the example | Tests | Results | Simulation |
 |---|---|---|---|---|
-| `ss_ci_one_mean`, `ci_one_mean` | Moore and McCabe (1999) | 45 | 39, 42 | yes |
+| `ss_ci_one_mean`, `ci_one_mean` | Moore and McCabe (1999); Illowsky and Dean (2023) | 45 | 39, 42 | yes |
 | `ss_ci_paired_means`, `ci_paired_means` | Same method on the differences | 45 | 40 | no: same formula as one mean |
-| `ss_ci_two_means`, `ci_two_means` | Zar (1984); Ostle and Malone (1988) | 46 | 41, 43 | yes |
+| `ss_ci_two_means`, `ci_two_means` | Zar (1984); Moore and McCabe (1999) | 46 | 41, 43, 68 | yes |
 | `ss_ci_stratified_mean`, `ci_stratified_mean` | Yamane (1967); Cochran (1977) | 47 | 44 | yes |
-| `ss_ci_one_proportion`, `ci_one_proportion` | Clopper and Pearson (1934); Newcombe (1998) | 48 | 45, 46 | yes |
+| `ss_ci_one_proportion`, `ci_one_proportion` | Clopper and Pearson (1934); Newcombe (1998); NIST handbook | 48 | 45, 46, 69 | yes |
 | `ss_ci_stratified_proportion`, `ci_stratified_proportion` | Yamane (1967); Cochran (1977) | 47 | 47 | no: same formula as the stratified mean |
 | `ss_ci_two_proportions`, `ci_two_proportions` | Newcombe (1998); Miettinen and Nurminen (1985); Gart and Nam (1990) | 49 | 48 to 52 | yes |
 | `ss_ci_ratio_proportions`, `ci_ratio_proportions` | Katz et al. (1978); Gart and Nam (1988) | 50 | 53 to 56 | through vaccine efficacy, cohort |
 | `ss_ci_paired_proportions`, `ci_paired_proportions` | Newcombe (1998); Agresti and Min (2005); Bonett and Price (2012) | 51 | 57 to 59 | yes |
 | `ss_ci_ve_cohort`, `ci_ve_cohort` | O'Neill (1988); World Health Organization (2021) | 52 | 60, 62 | yes |
-| `ss_ci_ve_case_control`, `ci_ve_case_control` | O'Neill (1988); World Health Organization (2021) | 52 | 61, 63 | yes |
+| `ss_ci_ve_case_control`, `ci_ve_case_control` | O'Neill (1988); World Health Organization (2021) | 52 | 61, 63, 73 | yes |
 | `ss_ci_auc`, `ci_auc` | Hanley and McNeil (1982) | 53 | 64 | yes |
 | `ss_ci_hazard`, `ci_hazard` | Nelson (1982) | 53 | 65, 66 | yes |
 
@@ -125,7 +125,19 @@ Each exported function is linked to its reference, to the numbered blocks of
 
 The full citation of each method is in the help page of the function and in
 the `reference` component of its result. Sources used only for a worked
-example are given by author and year.
+example are given by author and year; those not cited in a help page are:
+
+* Giuliano, A.E., et al. (2011). Axillary dissection vs no axillary dissection
+  in women with invasive breast cancer and sentinel node metastasis: a
+  randomized clinical trial. JAMA, 305, 569-575.
+* Illowsky, B., Dean, S. (2023). Introductory Statistics, 2nd edition. OpenStax.
+* Lachin, J.M. (2000). Biostatistical Methods: The Assessment of Relative
+  Risks. Wiley.
+* Moore, D.S., McCabe, G.P. (1999). Introduction to the Practice of
+  Statistics, 3rd edition. Freeman.
+* NIST/SEMATECH e-Handbook of Statistical Methods, section 7.2.4.1.
+* O'Donnell, A. (2023). WRestimates: Sample Size, Power and CI for the Win
+  Ratio. R package version 0.1.0.
 
 ## 5. Methods and acceptance criteria
 
@@ -146,9 +158,9 @@ example are given by author and year.
 
 ## 6. Results
 
-| Evidence | Result for version 0.6.0 |
+| Evidence | Result for version 0.6.1 |
 |---|---|
-| Reference values | 66 of 66 comparisons accepted; see `validation-results.md` |
+| Reference values | 73 of 73 comparisons accepted; see `validation-results.md` |
 | Automatic tests | All pass |
 | Lines of R code run by the tests | 91%; most of the other lines are error messages |
 | Simulated power, type I error and coverage | Close to the calculated values; details in `validation-log.md` |
@@ -157,19 +169,25 @@ example are given by author and year.
 
 Differences of one with published sizes:
 
-* Logrank (Rubinstein, Schoenfeld) and non-inferiority logrank: 1 fewer,
-  because clinss uses whole numbers in both groups.
+* Logrank (Rubinstein, Schoenfeld): 1 fewer, and non-inferiority logrank: 1
+  more, because clinss uses whole numbers in both groups.
 * Paired logrank: 1 more, because the power at the published size is just
   below 0.90.
 * Lakatos: 140 instead of 139, because both groups have the same size.
   The power at 139 is 0.902.
-* Non-inferiority with a hazard ratio margin: 101 instead of about 100.
+* Equivalence of hazards: 172 in total instead of 171, because both groups
+  have the same size.
 * Case-control vaccine efficacy: 281 instead of 280, because the width at 280
   is just above the target.
 * Stratified mean: 433 instead of 432, because each stratum is rounded up.
 
-Chow, Shao and Wang (2008, p. 179) print an extra factor 2 for the hazard
-ratio designs. The comparison uses the corrected values.
+Two books differ from clinss for a known reason, explained in the last section
+of `validation-log.md`:
+
+* Chow, Shao and Wang (2008, p. 179) call the sizes 200 and 171 "per treatment
+  group", but their formula gives the total for both groups.
+* Yamane (1967, p. 155) prints 1220, but the formula on the same page gives
+  1200.
 
 Limits of the methods:
 
@@ -190,9 +208,10 @@ Limits of the methods:
 
 Origin of the published values:
 
-* Survival and confidence intervals: the published values were taken as
-  quoted in secondary documentation. They must be checked against the
-  original pages before this dossier is used in a formal qualification.
+* The published survival and confidence interval values were read in the
+  original publications by the maintainer (version 0.6.1).
+* Complete tables were compared for Su, Li and Shyr (2014), Jung (2008) and
+  O'Neill (1988).
 * The validation was carried out by the developers of the package. It is not
   an independent review.
 

@@ -37,7 +37,7 @@ When installing from a local tarball, install it first:
 
 ```r
 install.packages("mvtnorm")
-install.packages("clinss_0.6.0.tar.gz", repos = NULL, type = "source")
+install.packages("clinss_0.6.1.tar.gz", repos = NULL, type = "source")
 ```
 
 ## Quick start
@@ -174,7 +174,7 @@ source("inst/validation/run-validation.R")
 
 # In a terminal (building the vignette needs pandoc, included in RStudio):
 R CMD build clinss
-R CMD check clinss_0.6.0.tar.gz
+R CMD check --as-cran clinss_0.6.1.tar.gz
 
 # Then push:
 git add .

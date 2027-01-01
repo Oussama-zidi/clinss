@@ -1,9 +1,9 @@
 Package: clinss
 Type: Package
 Title: Sample Size and Power Calculations for Clinical Trials
-Version: 0.6.0
+Version: 0.6.1
 Authors@R: c(
-    person("Your", "Name", email = "you@example.com",
+    person("Oussama", "Zidi", email = "didoanalytica@gmail.com",
            role = c("aut", "cre")),
     person("Patrick", "Royston", role = c("ctb", "cph"),
            comment = "author of the Stata program nstage, from which R/mams-survival.R is derived"),
@@ -27,9 +27,11 @@ Description: Sample size and power calculations for clinical trials,
     vaccine efficacy (O'Neill (1988) <doi:10.1002/sim.4780071208>). Methods
     are implemented from primary published formulas (e.g., Julious (2004) <doi:10.1002/sim.1783>;
     Chow, Shao, and Wang (2008, ISBN:9781584889823)), and every procedure is
-    validated against published results and independent implementations.
+    checked against published results or independent calculations.
 License: GPL-3
 Copyright: See the file inst/COPYRIGHTS.
+URL: https://github.com/Oussama-zidi/clinss
+BugReports: https://github.com/Oussama-zidi/clinss/issues
 Encoding: UTF-8
 Depends: R (>= 4.0.0)
 Imports:

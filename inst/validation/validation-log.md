@@ -254,9 +254,8 @@ efficacy boundaries when the I and D outcomes differ.
 
 ## Survival endpoints (v0.4.0)
 
-Published values were taken from the publications as quoted in secondary
-documentation. Check them against the original pages before using this log in
-a qualification file.
+The published values were read in the original publications in version 0.6.1;
+see the last section.
 
 | Procedure | Published design | Published | clinss |
 |---|---|---|---|
@@ -268,14 +267,15 @@ a qualification file.
 | ss_logrank, Freedman | Fayers and Machin (2016, p. 297): survival 0.65 vs 0.75 | 660 in total | 660 |
 | ss_logrank_lachin | Lachin and Foulkes (1986): hazards 0.2 vs 0.3, accrual 3, follow-up 2 | power 0.90 at 378 | 0.9012 |
 | ss_logrank_lakatos | Lakatos (1988): hazards 0.5 vs 1, losses, drop-in and non-compliance | 139 in total | power 0.9018 at 139 |
-| ss_cox | Chow, Shao and Wang (2008, p. 179), non-inferiority form | about 100 per group (1) | 101 per group |
-| ss_cox | same source, equivalence | 86 per group (1) | 86 per group |
-| ss_logrank_ni | Jung et al. (2005, pp. 974-975): margin 1.3, hazard 0.0446 | 499 events, 1891 in total | 499 events, 1890 |
+| ss_cox | Chow, Shao and Wang (2008, p. 179), superiority by a margin | about 200 in total (1) | 200 in total |
+| ss_cox | same source, equivalence | about 171 in total (1) | 172 in total |
+| ss_logrank_ni | Jung (2013), formula 11.3 integrated numerically: margin 1.3, hazard 0.0446 | 499 events, 1889 in total | 499 events, 1890 |
 | ss_paired_survival, logrank | Jung (2008, p. 3360): without and with loss | 106 and 121 pairs (2) | 107 and 122 pairs |
 | ss_paired_survival, km | Su, Li and Shyr (2014, Table B.2) | 37 pairs | 37 pairs |
-| ss_win_ratio | Yu and Ganju (2022): win ratio 1.43, 16% ties, 250 per group | power 0.838 | 0.8382 |
+| ss_win_ratio | O'Donnell (2023), vignette of the WRestimates package: win ratio 1.25, 10% ties | 1376 in total; power 0.789 at 1000 | 1376; 0.7893 |
 
-(1) The book prints twice these sizes because of an extra factor 2.
+(1) The book calls these sizes "per treatment group", but its formula gives the
+total for both groups; see the last section.
 (2) Power is just below 0.90 at the published sizes; clinss always returns a
 size that reaches the target.
 
@@ -322,27 +322,27 @@ about 100 participants or pairs, and the gap closes as the design grows.
 
 ## Confidence intervals (v0.5.0)
 
-Published values were taken from the publications as quoted in secondary
-documentation. Check them against the original pages before using this log in
-a qualification file.
+The published values were read in the original publications in version 0.6.1;
+see the last section.
 
 | Procedure | Published result | Published | clinss |
 |---|---|---|---|
 | ss_ci_one_mean | Moore and McCabe (1999): SD 3 known, half-width 2 | 9 | 9 |
-| ss_ci_one_mean | Ostle and Malone (1988): SD 7 known, half-width 5 | 8 | 8 |
-| ss_ci_two_means | Ostle and Malone (1988): Welch, 90%, half-width 13.433, 6 in group 2 | 7 | 7 |
+| ss_ci_one_mean | same source, half-width 3 | 4 | 4 |
+| ss_ci_one_mean | Illowsky and Dean (2023, Example 8.7): SD 15 known, half-width 2 | 217 | 217 |
+| ci_two_means | Moore and McCabe (1999, p. 544): unequal variances, 21 and 23 pupils | 1.2 to 18.7 | 1.24 to 18.68 |
 | ci_two_means | Zar (1984): 6 and 7 participants, pooled SD 0.7206 | half-width 0.88 | 0.882 |
 | ss_ci_stratified_mean | Yamane (1967): three strata, 99.73%, half-width 3 | 432 | 433 (1) |
 | ss_ci_stratified_proportion | Yamane (1967): three strata, 99.73%, half-width 0.03 | 1200 (2) | 1200 |
-| ss_ci_one_proportion, exact | Fleiss, Levin and Paik (2003): lower limit, p 0.92 | 25 | 25 |
+| ci_one_proportion, exact | NIST handbook, section 7.2.4.1: 4 of 20, 90% | 0.071354 to 0.401029 | same |
 | ss_ci_one_proportion, Wilson with correction | Newcombe (1998): 1/29 | 29 | 29 |
 | ss_ci_one_proportion, exact | Lachin (2000): no event, upper limit 0.01 | 299 | 299 |
 | ci_two_proportions, Newcombe | Newcombe (1998): 9/10 vs 3/10 | 0.1705 to 0.8090 | same |
 | ci_two_proportions, Miettinen-Nurminen | same data | 0.1700 to 0.8406 | same |
-| ci_two_proportions, Gart-Nam | Gart and Nam (1990): 7/25 vs 2/25 | width 0.4281 | 0.4281 |
+| ci_two_proportions, Gart-Nam | Gart and Nam (1990): 7/25 vs 2/25 | width 0.428 | 0.4281 |
 | ci_ratio_proportions, Farrington-Manning | Gart and Nam (1988): 6/10 vs 6/20 | 0.84 to 4.59 | same |
 | ci_ratio_proportions, Gart-Nam | same data | 0.82 to 4.95 | same |
-| ci_ratio_proportions, logarithm + 1/2 | same data | 0.88 to 4.31 | same |
+| ci_ratio_proportions, logarithm + 1/2 | same data | 0.88 to 4.32 | 0.8835 to 4.3145 |
 | ci_ratio_proportions, logarithm | Katz et al. (1978), lower limit | 0.97 | 0.974 |
 | ci_paired_proportions, Newcombe | Newcombe (1998), paired data | width 0.273 | 0.27305 |
 | ci_paired_proportions, Wald | same, without and with correction | widths 0.2716 and 0.3116 | same |
@@ -353,8 +353,8 @@ a qualification file.
 | ss_ci_hazard | Nelson (1982): 90% upper limit | 10 events | 10 |
 
 (1) Stratum sizes are rounded up, which can add up to one participant per
-stratum. (2) The book prints 1210, which does not match its own stratum
-sizes. (3) At 280 cases the width is just above 0.24.
+stratum. (2) The book prints 1220, but its own formula gives 1199.1; see the
+last section. (3) At 280 cases the width is just above 0.24.
 
 Independent implementations, checked on every `R CMD check`: `t.test()`,
 `binom.test()`, `prop.test()`, the formulas read from the World Health
@@ -444,3 +444,80 @@ Default value changed in this version: `alpha` is 0.05 instead of 0.025 for
 superiority tests of means and proportions. It stays 0.025 for hypotheses with
 a margin. The calculations are unchanged; block 56 of `tests/tests.R` checks the
 new default.
+
+## Checks against original publications (v0.6.1)
+
+The maintainer read the published survival and confidence interval values in
+the original books and papers. All agreed with the values above, apart from
+the corrections below.
+
+Chow, Shao and Wang (2008, p. 179). Formulas 7.3.8 and 7.3.9 contain
+p1 p2 = 0.5 x 0.5, the shares of the two groups, so n counts both groups
+together. They give 200.0 (superiority by a margin) and 171.3 (equivalence).
+The example calls these sizes "per treatment group", which would double the
+trial. Two checks support the total: Lachin (2000, p. 410) uses the same
+formula and calls the result the total number of events; and in 4,000
+simulated trials analysed with the Cox model (80% power planned), 100
+participants per group gave a power of 0.79 and 200 per group 0.97. Earlier
+versions of this log spoke of an extra factor 2 in the formula. That was
+wrong: the formula is correct, only the words "per group" are not.
+
+Yamane (1967, p. 155). The book prints n = 1220 and strata of 244, 366 and
+610. Its formula is 10000 x 1362.5 / ((10000 x 0.03 / 3)^2 + 1362.5)
+= 13625000 / 11362.5 = 1199.1, so 1200, with strata of 240, 360 and 600. The
+printed 1220 is a slip in the division. Earlier versions of this log gave the
+printed value as 1210 by mistake.
+
+Examples replaced because their source could not be obtained: Jung et al.
+(2005), Yu and Ganju (2022), Ostle and Malone (1988, two examples) and Fleiss,
+Levin and Paik (2003). The methods are the same. The new examples are in the
+tables above. The plan of a real trial also agrees with the non-inferiority
+logrank test: Giuliano et al. (2011), margin 1.3, 80% survival at 5 years, 4
+years of recruitment and 5 years of follow-up, one-sided 5%, power 90%, planned
+about 500 deaths and 1900 participants; clinss gives 499 deaths and 1866
+participants.
+
+New comparisons:
+
+| Function | Source | Sizes | Result |
+|---|---|---|---|
+| ss_paired_survival, logrank | Jung (2008), Table I | 24 | all 24 one pair higher here: the paper rounds down |
+| ss_ci_ve_cohort | O'Neill (1988), Tables II and III | 80 | 72 agree; see below |
+| ss_ci_ve_case_control | O'Neill (1988), p. 1286, 1 control per case | 336 | 336 |
+| ss_logrank, three formulas | Wu (2018), p. 77, 30% in the control group | 626, 656, 698 | 625, 656, 698 |
+| ss_logrank, Schoenfeld | Lachin (2000), p. 413 | 222 and 128 | 222 and 128 |
+
+O'Neill uses z = 1.96 and rounds to the nearest whole number; clinss uses the
+unrounded 1.959964 and rounds up, so large sizes are up to 0.004% lower here.
+With z = 1.96 his formula gives 72 of the 80 printed sizes within one
+participant. The other 8 look like printing errors. Four have changed digits
+(efficacy 0.8: 12,653 for 12,635 and 4,456 for 4,459; efficacy 0.4: 2,306,604
+for 2,306,640 and 1,837,773 for 1,837,733). The other four are the last line of
+Table III (relative width 0.1): 22,184 is printed where the formula gives
+58,192, although halving the width should multiply the size by about 4.
+
+Su, Li and Shyr (2014), Tables B.1 and B.2: `ss_paired_survival()` was run
+for theta 0.3, 0.6 and 0.9, hazards 0.5 against 0.35, 0.30 and 0.25, power
+0.80 and 0.90, follow-up 0, 1 and 2, accrual 3, and yearly
+loss hazards 0, 0.1 and 0.2.
+
+| Test | Loss hazard | Sizes | Identical | 1 more | 1 fewer |
+|---|---|---|---|---|---|
+| Kaplan-Meier | 0 | 54 | 54 | 0 | 0 |
+| Kaplan-Meier | 0.1 | 54 | 53 | 0 | 1 |
+| Kaplan-Meier | 0.2 | 54 | 54 | 0 | 0 |
+| Logrank | 0 | 54 | 0 | 54 | 0 |
+| Logrank | 0.1 | 54 | 0 | 54 | 0 |
+| Logrank | 0.2 | 54 | 54 | 0 | 0 |
+
+The logrank sizes with loss hazards 0 and 0.1 are all one pair lower in the
+paper, which is what rounding down instead of up would give. clinss always
+rounds up, so that the power target is reached.
+
+Newcombe (1998), Statistics in Medicine 17:857-872, 1 event in 29: the
+published score interval with continuity correction, 0.0018 to 0.1963, has
+the width 0.1945 used in the test. Newcombe (1998), Statistics in Medicine
+17:2635-2650, 50 pairs with 12 and 2 discordant: the published limits 0.0562
+to 0.3292 (score, corrected correlation), 0.0642 to 0.3358 (Wald) and 0.0442
+to 0.3558 (Wald, corrected) have the widths 0.2730, 0.2716 and 0.3116 used in
+the tests.
