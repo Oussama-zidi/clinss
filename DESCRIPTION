@@ -3,7 +3,7 @@ Type: Package
 Title: Sample Size and Power Calculations for Clinical Trials
 Version: 0.6.0
 Authors@R: c(
-    person("Oussama", "Zidi", email = "didoanalytica@gmail.com",
+    person("Your", "Name", email = "you@example.com",
            role = c("aut", "cre")),
     person("Patrick", "Royston", role = c("ctb", "cph"),
            comment = "author of the Stata program nstage, from which R/mams-survival.R is derived"),
